@@ -15,7 +15,7 @@ namespace Clay;
 public sealed class App : IDisposable
 {
     private readonly GlfwWindow _window;
-    private readonly InputManager _inputManager;
+    private readonly InputManager _input;
     private readonly GraphicsBackend _graphics;
     private readonly ViewportState _viewport = new();
 
@@ -23,9 +23,10 @@ public sealed class App : IDisposable
 
     private readonly SceneRenderer _sceneRenderer;
 
-    private readonly ImGuiManager _imGuiManager;
+    private readonly ImGuiManager _imGui;
 
-    private readonly SystemManager _systemManager;
+    private readonly World _world;
+    private readonly SystemManager _systems;
     private readonly CameraSystem _camera;
     private readonly CameraController _cameraController;
 
@@ -35,18 +36,18 @@ public sealed class App : IDisposable
     {
         _window = Glfw.CreateWindow(new GlfwWindow.CreateInfo { Title = "Clay", Size = new int2(1280, 720) });
 
-        _inputManager = new InputManager(_window);
+        _input = new InputManager(_window);
 
-        var world = new World();
+        _world = new World();
 
-        _systemManager = new SystemManager();
-        _systemManager.AddSystem(new RenderSystem(world));
-        _systemManager.AddSystem(new RotateSystem(world));
-        _camera = _systemManager.AddSystem(new CameraSystem(world));
+        _systems = new SystemManager();
+        _systems.AddSystem(new RenderSystem(_world));
+        _systems.AddSystem(new RotateSystem(_world));
+        _camera = _systems.AddSystem(new CameraSystem(_world));
 
         _graphics = new GraphicsBackend(_window);
 
-        _imGuiManager = new ImGuiManager(_graphics, _window, _inputManager);
+        _imGui = new ImGuiManager(_graphics, _window, _input);
 
         _assets = new AssetLibrary(_graphics, Path.Join(AppContext.BaseDirectory, "textures"),
             Path.Join(AppContext.BaseDirectory, "models"));
@@ -56,21 +57,21 @@ public sealed class App : IDisposable
         _sceneRenderer = new SceneRenderer(_graphics, _assets.Meshes);
 
         var resolver = new AssetResolver(_assets, _graphics.Pipelines);
-        new SceneLoader(resolver).Load(DemoScene.Create(), world);
+        new SceneLoader(resolver).Load(DemoScene.Create(), _world);
 
-        _cameraController = new CameraController(_inputManager, _viewport, world, _camera);
-        _editor = new Editor(_graphics, _inputManager, world, _imGuiManager, _viewport);
+        _cameraController = new CameraController(_input, _viewport, _world, _camera);
+        _editor = new Editor(_graphics, _input, _world, _imGui, _viewport);
     }
 
     public void Run()
     {
-        _inputManager.SetInputMode(InputMode.CameraControl);
+        _input.SetInputMode(InputMode.CameraControl);
 
-        _systemManager.Start();
+        _systems.Start();
 
         var last = Stopwatch.GetTimestamp();
 
-        var renderSystem = _systemManager.GetSystem<RenderSystem>();
+        var renderSystem = _systems.GetSystem<RenderSystem>();
 
         while (!_window.ShouldClose)
         {
@@ -78,16 +79,16 @@ public sealed class App : IDisposable
             var deltaTime = float.Min((float)Stopwatch.GetElapsedTime(last, now).TotalSeconds, 0.1f);
             last = now;
 
-            _inputManager.Update();
+            _input.Update();
 
             Glfw.PollEvents();
 
-            _systemManager.Update(deltaTime);
+            _systems.Update(deltaTime);
 
-            if (_inputManager.IsKeyPressed(GlfwKey.Escape) && !_inputManager.IsUiCapturingKeyboard())
+            if (_input.IsKeyPressed(GlfwKey.Escape) && !_input.IsUiCapturingKeyboard())
                 _window.ShouldClose = true;
 
-            _imGuiManager.NewFrame(deltaTime);
+            _imGui.NewFrame(deltaTime);
 
             _editor.Update();
             _cameraController.Update(deltaTime);
@@ -104,10 +105,10 @@ public sealed class App : IDisposable
         _graphics.WaitIdle();
 
         _editor.Dispose();
-        _imGuiManager.Dispose();
+        _imGui.Dispose();
         _sceneRenderer.Dispose();
         _assets.Dispose();
-        _inputManager.Dispose();
+        _input.Dispose();
         _graphics.Dispose();
         _window.Dispose();
 
