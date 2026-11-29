@@ -9,6 +9,7 @@ using Armature.Scene.Systems;
 using Armature.SceneRendering;
 using Brutal.GlfwApi;
 using Brutal.Numerics;
+using Clay.Debug;
 using Clay.EditorEx;
 using Clay.Planet;
 using Clay.Rendering;
@@ -38,6 +39,8 @@ public sealed class App : IDisposable
 
     private readonly Editor _editor;
 
+    private readonly PlanetDebug _planetDebug;
+
     public App()
     {
         _window = Glfw.CreateWindow(new GlfwWindow.CreateInfo { Title = "Clay", Size = new int2(1280, 720) });
@@ -61,22 +64,22 @@ public sealed class App : IDisposable
         _systems = new SystemManager();
         _systems.AddSystem(new RenderSystem(_world));
         _systems.AddSystem(new RotateSystem(_world));
-
-        var bodySystem = _systems.AddSystem(new BodySystem(_world, _assets.Meshes));
-        var bodyRenderSystem = _systems.AddSystem(new BodyRenderSystem(_world, bodySystem, _time));
-        Pipelines.Register(_graphics);
-        _graphics.Renderer.AddPass(RenderPhase.Scene,
-            new PlanetPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Planet"), _assets.Meshes));
-
         _camera = _systems.AddSystem(new CameraSystem(_world));
-
         var resolver = new AssetResolver(_assets, _graphics.Pipelines);
         new SceneLoader(resolver).Load(PlanetScene.Create(), _world);
-
-        _cameraController = new CameraController(_input, _viewport, _world, _camera);
+        _cameraController = new CameraController(_input, _world, _camera);
 
         _editor = new Editor(_graphics, _input, _world, _imGui, _viewport);
         InspectorEx.Register(_editor.Inspector);
+
+        _planetDebug = new PlanetDebug();
+        var bodySystem = _systems.AddSystem(new BodySystem(_world, _assets.Meshes));
+        var bodyRenderSystem =
+            _systems.AddSystem(new BodyRenderSystem(_world, bodySystem, _time, _cameraController, _planetDebug));
+        Pipelines.Register(_graphics);
+        _graphics.Renderer.AddPass(RenderPhase.Scene,
+            new PlanetPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Planet Color"),
+                _graphics.Pipelines.GetPipeline("Planet Wireframe"), _assets.Meshes, _planetDebug));
     }
 
     public void Run()
@@ -102,7 +105,7 @@ public sealed class App : IDisposable
             Glfw.PollEvents();
 
             _systems.Update(deltaTime);
-            _assets.Meshes.CollectGarbage(_time.Frames);
+            _assets.Meshes.CollectGarbage(_time.FrameCount);
 
             if (_input.IsKeyPressed(GlfwKey.Escape) && !_input.IsUiCapturingKeyboard())
                 _window.ShouldClose = true;
@@ -114,7 +117,9 @@ public sealed class App : IDisposable
 
             renderSystem.BuildScene(_camera.GetActiveCameraData(_viewport.IsValid ? _viewport.Size : _graphics.Size));
 
-            planetSystem.BuildCelestialBodies(renderSystem.Scene.CameraOrigin);
+            planetSystem.BuildCelestialBodies(renderSystem.Scene.CameraOrigin, renderSystem.Scene.Frustum);
+            _planetDebug.Draw();
+            SimulationTimeDebug.Draw(_time);
 
             _sceneRenderer.Submit(renderSystem.Scene);
             _graphics.Renderer.DrawFrame(_sceneRenderer.Items, _sceneRenderer.ViewProj);

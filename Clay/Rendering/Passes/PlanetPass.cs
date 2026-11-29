@@ -6,20 +6,25 @@ using Brutal;
 using Brutal.Numerics;
 using Brutal.VulkanApi;
 using Brutal.VulkanApi.Abstractions;
+using Clay.Debug;
 
 namespace Clay.Rendering.Passes;
 
 public class PlanetPass : IRenderPass
 {
     private readonly PlanetSceneData _scene;
-    private readonly Pipeline _pipeline;
+    private readonly Pipeline _color;
+    private readonly Pipeline _wireframe;
     private readonly MeshManager _meshes;
+    private readonly PlanetDebug _debug;
 
-    public PlanetPass(PlanetSceneData scene, Pipeline pipeline, MeshManager meshes)
+    public PlanetPass(PlanetSceneData scene, Pipeline color, Pipeline wireframe, MeshManager meshes, PlanetDebug debug)
     {
         _scene = scene;
-        _pipeline = pipeline;
+        _color = color;
+        _wireframe = wireframe;
         _meshes = meshes;
+        _debug = debug;
     }
 
     public unsafe void Record(in RenderContext ctx, ReadOnlySpan<RenderItem> _)
@@ -54,9 +59,11 @@ public class PlanetPass : IRenderPass
         ]);
         ctx.CommandBuffer.SetScissor(0, [new VkRect2D(ctx.Targets.Extent)]);
 
-        ctx.CommandBuffer.BindPipeline(VkPipelineBindPoint.Graphics, _pipeline.Handle);
+        var pipeline = _debug.IsWireframe ? _wireframe : _color;
+        
+        ctx.CommandBuffer.BindPipeline(VkPipelineBindPoint.Graphics, pipeline.Handle);
         ctx.CommandBuffer
-            .BindDescriptorSets(VkPipelineBindPoint.Graphics, _pipeline.Layout, 0,
+            .BindDescriptorSets(VkPipelineBindPoint.Graphics, pipeline.Layout, 0,
                 [ctx.GlobalDescriptorSet, ctx.PerFrameDescriptorSet],
                 null);
 
@@ -79,7 +86,7 @@ public class PlanetPass : IRenderPass
                     Mvp = model * ctx.ViewProj,
                     Model = model
                 };
-                ctx.CommandBuffer.PushConstants(_pipeline.Layout, VkShaderStageFlags.VertexBit, ByteSize.Zero,
+                ctx.CommandBuffer.PushConstants(pipeline.Layout, VkShaderStageFlags.VertexBit, ByteSize.Zero,
                     vertPush);
 
                 var fragPush = new PushConstantBlocks.PlanetBlock
@@ -88,7 +95,7 @@ public class PlanetPass : IRenderPass
                     LightDir = body.ToSun
                     
                 };
-                ctx.CommandBuffer.PushConstants(_pipeline.Layout, VkShaderStageFlags.FragmentBit, ByteSize.Of<PushConstantBlocks.VertexBlock>(),
+                ctx.CommandBuffer.PushConstants(pipeline.Layout, VkShaderStageFlags.FragmentBit, ByteSize.Of<PushConstantBlocks.VertexBlock>(),
                     fragPush);
                 
                 var gpuMesh = _meshes.GetGpuMesh(chunk.MeshId);
