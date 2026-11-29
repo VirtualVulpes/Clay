@@ -20,6 +20,7 @@ namespace Clay;
 public sealed class App : IDisposable
 {
     private readonly GlfwWindow _window;
+    private readonly SimulationTime _time;
     private readonly InputManager _input;
     private readonly GraphicsBackend _graphics;
     private readonly ViewportState _viewport = new();
@@ -30,7 +31,6 @@ public sealed class App : IDisposable
 
     private readonly ImGuiManager _imGui;
 
-    private readonly SimulationTime _time;
     private readonly World _world;
     private readonly SystemManager _systems;
     private readonly CameraSystem _camera;
@@ -41,10 +41,11 @@ public sealed class App : IDisposable
     public App()
     {
         _window = Glfw.CreateWindow(new GlfwWindow.CreateInfo { Title = "Clay", Size = new int2(1280, 720) });
+        _time = new SimulationTime();
 
         _input = new InputManager(_window);
 
-        _graphics = new GraphicsBackend(_window);
+        _graphics = new GraphicsBackend(_window, _time);
 
         _imGui = new ImGuiManager(_graphics, _window, _input);
 
@@ -55,7 +56,6 @@ public sealed class App : IDisposable
 
         _sceneRenderer = new SceneRenderer(_graphics, _assets.Meshes);
 
-        _time = new SimulationTime();
         _world = new World();
 
         _systems = new SystemManager();
@@ -102,6 +102,7 @@ public sealed class App : IDisposable
             Glfw.PollEvents();
 
             _systems.Update(deltaTime);
+            _assets.Meshes.CollectGarbage(_time.Frames);
 
             if (_input.IsKeyPressed(GlfwKey.Escape) && !_input.IsUiCapturingKeyboard())
                 _window.ShouldClose = true;
