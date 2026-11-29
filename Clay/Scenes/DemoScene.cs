@@ -1,6 +1,7 @@
 using Armature.Scene;
 using Armature.Scene.Components;
 using Brutal.Numerics;
+using Clay.Scene;
 
 namespace Clay.Scenes;
 
@@ -14,7 +15,7 @@ public static class DemoScene
                 [
                     new TransformDef
                     {
-                        Position = new float3(0.0f, -2.5f, 0.0f),
+                        Position = new double3(0.0f, -2.5f, 0.0f),
                         Rotation = floatQuat.CreateFromAxisAngle(float3.UnitX, float.DegreesToRadians(-90.0f)),
                         Scale = new float3(10.0f, 10.0f, 1.0f)
                     },
@@ -27,7 +28,7 @@ public static class DemoScene
                 [
                     new TransformDef
                     {
-                        Position = new float3(0.0f, 5.0f, -1.0f),
+                        Position = new double3(0.0f, 5.0f, -1.0f),
                     },
                     new MeshDef("cube"),
                     new PipelineDef("Phong Texture"),
@@ -43,7 +44,7 @@ public static class DemoScene
                 [
                     new TransformDef
                     {
-                        Position = new float3(3.0f, 5.0f, -1.0f),
+                        Position = new double3(3.0f, 5.0f, -1.0f),
                     },
                     new MeshDef("cube"),
                     new PipelineDef("Phong Texture"),
@@ -59,7 +60,7 @@ public static class DemoScene
                 [
                     new TransformDef
                     {
-                        Position = new float3(0.0f, -2.0f, -8.0f),
+                        Position = new double3(0.0f, -2.0f, -8.0f),
                         Rotation = floatQuat.CreateFromAxisAngle(float3.UnitY, float.DegreesToRadians(-90f)),
                         Scale = new float3(5.0f, 5.0f, 5.0f)
                     },
@@ -72,7 +73,7 @@ public static class DemoScene
                 [
                     new TransformDef
                     {
-                        Position = new float3(6.0f, 1.0f, 0.0f),
+                        Position = new double3(6.0f, 1.0f, 0.0f),
                     },
                     new MeshDef("sphere"),
                     new PipelineDef("Phong Texture"),
@@ -83,7 +84,7 @@ public static class DemoScene
                 [
                     new TransformDef
                     {
-                        Position = new float3(-6.0f, 1.0f, 0.0f),
+                        Position = new double3(-6.0f, 1.0f, 0.0f),
                         Rotation = floatQuat.CreateFromAxisAngle(float3.UnitZ,
                             float.DegreesToRadians(23.44f)) // earth's axial tilt
                     },
@@ -103,7 +104,7 @@ public static class DemoScene
                         [
                             new TransformDef
                             {
-                                Position = new float3(3.0f, 0.0f, 0.0f),
+                                Position = new double3(3.0f, 0.0f, 0.0f),
                                 Scale = new float3(0.1f, 0.1f, 0.1f)
                             },
                             new MeshDef("sphere_low_res"),
@@ -120,7 +121,7 @@ public static class DemoScene
                 [
                     new TransformDef
                     {
-                        Position = new float3(-2.0f, 6.5f, -2.0f),
+                        Position = new double3(-2.0f, 6.5f, -2.0f),
                         Scale = new float3(0.05f, 0.05f, 0.05f)
                     },
                     new MeshDef("sphere_low_res"),
@@ -139,7 +140,7 @@ public static class DemoScene
                 [
                     new TransformDef
                     {
-                        Position = new float3(1.0f, -1.0f, -5.5f),
+                        Position = new double3(1.0f, -1.0f, -5.5f),
                         Scale = new float3(0.05f, 0.05f, 0.05f)
                     },
                     new MeshDef("sphere_low_res"),
@@ -179,7 +180,7 @@ public static class DemoScene
                 [
                     new TransformDef
                     {
-                        Position = new float3(0.0f, 1.0f, 8.0f),
+                        Position = new double3(0.0f, 1.0f, 8.0f),
                         Scale = new float3(0.2f, 0.2f, 0.2f)
                     },
                     new MeshDef("cube"),
@@ -192,7 +193,7 @@ public static class DemoScene
                 [
                     new TransformDef
                     {
-                        Position = new float3(-6.0f, 6.0f, 10.0f),
+                        Position = new double3(-6.0f, 6.0f, 10.0f),
                         Rotation = floatQuat.CreateFromAxisAngle(float3.UnitY, float.DegreesToRadians(-30.0f)) *
                                    floatQuat.CreateFromAxisAngle(float3.UnitX, float.DegreesToRadians(-30.0f)),
                         Scale = new float3(0.2f, 0.2f, 0.2f)
@@ -207,7 +208,7 @@ public static class DemoScene
                 [
                     new TransformDef
                     {
-                        Position = new float3(6.0f, 6.0f, 10.0f),
+                        Position = new double3(6.0f, 6.0f, 10.0f),
                         Rotation = floatQuat.CreateFromAxisAngle(float3.UnitY, float.DegreesToRadians(30.0f)) *
                                    floatQuat.CreateFromAxisAngle(float3.UnitX, float.DegreesToRadians(-30.0f)),
                         Scale = new float3(0.2f, 0.2f, 0.2f)
@@ -216,6 +217,11 @@ public static class DemoScene
                     new PipelineDef("Flat Color"),
                     new ColorDef(new float3(0.5f, 0.5f, 0.5f)),
                     new CameraDef()
+                ]),
+            new EntityDef(Name: "Planet 1",
+                Components:
+                [
+                    new CelestialBodyDef { Id = 0, Position = new double3(0.0f, 0.0f, 0.0f) }
                 ])
         ]);
 }

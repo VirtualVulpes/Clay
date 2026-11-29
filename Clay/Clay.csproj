@@ -11,6 +11,13 @@
 
     <ItemGroup>
         <None Include="models\**\*;textures\**\*" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="shaders\**\*" CopyToOutputDirectory="Always"/>
+        <None Update="shaders\planet.frag">
+          <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
+        <None Update="shaders\frag\planet.frag">
+          <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
     </ItemGroup>
     
     <ItemGroup>

@@ -1,0 +1,87 @@
+using Armature.Rendering;
+using Armature.Rendering.Meshes;
+using Armature.Rendering.Passes;
+using Armature.Vulkan;
+using Brutal;
+using Brutal.Numerics;
+using Brutal.VulkanApi;
+using Brutal.VulkanApi.Abstractions;
+
+namespace Clay.Rendering.Passes;
+
+public class PlanetPass : IRenderPass
+{
+    private readonly PlanetSceneData _scene;
+    private readonly Pipeline _pipeline;
+    private readonly MeshManager _meshes;
+
+    public PlanetPass(PlanetSceneData scene, Pipeline pipeline, MeshManager meshes)
+    {
+        _scene = scene;
+        _pipeline = pipeline;
+        _meshes = meshes;
+    }
+
+    public unsafe void Record(in RenderContext ctx, ReadOnlySpan<RenderItem> _)
+    {
+        var cmd = ctx.CommandBuffer;
+        var t = ctx.Targets;
+
+        var colorAttachment = ctx.SceneColor.AsColorAttachment(cmd);
+        var depthAttachment = t.ResolvedDepth.AsDepthAttachment(cmd);
+
+        ctx.CommandBuffer.BeginRendering(
+            new VkRenderingInfo
+            {
+                RenderArea = new VkRect2D(ctx.Targets.Extent),
+                LayerCount = 1,
+                ColorAttachmentCount = 1,
+                ColorAttachments = &colorAttachment,
+                DepthAttachment = &depthAttachment
+            }
+        );
+
+        ctx.CommandBuffer.SetViewport(0, [
+            new VkViewport
+            {
+                X = 0.0f,
+                Y = ctx.Targets.Extent.Height,
+                Width = ctx.Targets.Extent.Width,
+                Height = -ctx.Targets.Extent.Height,
+                MinDepth = 0.0f,
+                MaxDepth = 1.0f
+            }
+        ]);
+        ctx.CommandBuffer.SetScissor(0, [new VkRect2D(ctx.Targets.Extent)]);
+
+        ctx.CommandBuffer.BindPipeline(VkPipelineBindPoint.Graphics, _pipeline.Handle);
+        ctx.CommandBuffer
+            .BindDescriptorSets(VkPipelineBindPoint.Graphics, _pipeline.Layout, 0,
+                [ctx.GlobalDescriptorSet, ctx.PerFrameDescriptorSet],
+                null);
+
+        for (var i = 0; i < _scene.ChunkCount; i++)
+        {
+            var chunk = _scene.Chunks[i];
+            
+            var model = float4x4.CreateTranslation(chunk.Position);
+
+            var pushConsts = new PushConstantBlocks.VertexBlock
+            {
+                Mvp = model * ctx.ViewProj,
+                Model = model
+            };
+
+            ctx.CommandBuffer.PushConstants(_pipeline.Layout, VkShaderStageFlags.VertexBit, ByteSize.Zero,
+                pushConsts);
+
+            var gpuMesh = _meshes.GetGpuMesh(chunk.MeshId);
+
+            ctx.CommandBuffer.BindVertexBuffers(0, [gpuMesh.VertexBuffer], [new ByteSize64(0)]);
+            ctx.CommandBuffer.BindIndexBuffer(gpuMesh.IndexBuffer, new ByteSize64(0), VkIndexType.UInt32);
+            ctx.CommandBuffer.DrawIndexed(gpuMesh.IndexCount, 1, 0, 0, 0);
+        }
+
+        ctx.CommandBuffer.EndRendering();
+    }
+}

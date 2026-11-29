@@ -8,6 +8,10 @@ using Armature.Scene.Systems;
 using Armature.SceneRendering;
 using Brutal.GlfwApi;
 using Brutal.Numerics;
+using Clay.EditorEx;
+using Clay.Planet;
+using Clay.Rendering;
+using Clay.Rendering.Passes;
 using Clay.Scenes;
 
 namespace Clay;
@@ -38,13 +42,6 @@ public sealed class App : IDisposable
 
         _input = new InputManager(_window);
 
-        _world = new World();
-
-        _systems = new SystemManager();
-        _systems.AddSystem(new RenderSystem(_world));
-        _systems.AddSystem(new RotateSystem(_world));
-        _camera = _systems.AddSystem(new CameraSystem(_world));
-
         _graphics = new GraphicsBackend(_window);
 
         _imGui = new ImGuiManager(_graphics, _window, _input);
@@ -56,11 +53,28 @@ public sealed class App : IDisposable
 
         _sceneRenderer = new SceneRenderer(_graphics, _assets.Meshes);
 
+        _world = new World();
+
+        _systems = new SystemManager();
+        _systems.AddSystem(new RenderSystem(_world));
+        _systems.AddSystem(new RotateSystem(_world));
+
+        var bodySystem = _systems.AddSystem(new BodySystem(_world, _assets.Meshes));
+        var bodyRenderSystem = _systems.AddSystem(new BodyRenderSystem(_world, bodySystem));
+        Pipelines.Register(_graphics);
+        _graphics.Renderer.AddPass(
+            new PlanetPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Planet"), _assets.Meshes),
+            RenderPhase.Scene);
+
+        _camera = _systems.AddSystem(new CameraSystem(_world));
+
         var resolver = new AssetResolver(_assets, _graphics.Pipelines);
         new SceneLoader(resolver).Load(DemoScene.Create(), _world);
 
         _cameraController = new CameraController(_input, _viewport, _world, _camera);
+
         _editor = new Editor(_graphics, _input, _world, _imGui, _viewport);
+        InspectorEx.Register(_editor.Inspector);
     }
 
     public void Run()
@@ -72,6 +86,7 @@ public sealed class App : IDisposable
         var last = Stopwatch.GetTimestamp();
 
         var renderSystem = _systems.GetSystem<RenderSystem>();
+        var planetSystem = _systems.GetSystem<BodyRenderSystem>();
 
         while (!_window.ShouldClose)
         {
@@ -94,6 +109,8 @@ public sealed class App : IDisposable
             _cameraController.Update(deltaTime);
 
             renderSystem.BuildScene(_camera.GetActiveCameraData(_viewport.IsValid ? _viewport.Size : _graphics.Size));
+
+            planetSystem.BuildCelestialBodies(renderSystem.Scene.CameraOrigin);
 
             _sceneRenderer.Submit(renderSystem.Scene);
             _graphics.Renderer.DrawFrame(_sceneRenderer.Items, _sceneRenderer.ViewProj);
