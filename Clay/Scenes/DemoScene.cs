@@ -7,7 +7,7 @@ namespace Clay.Scenes;
 
 public static class DemoScene
 {
-    public static SceneDef Create() => new((string)"Demo Scene",
+    public static SceneDef Create() => new(Name: "Demo Scene",
         Definitions:
         [
             new EntityDef(Name: "Floor",
@@ -221,7 +221,18 @@ public static class DemoScene
             new EntityDef(Name: "Planet 1",
                 Components:
                 [
-                    new CelestialBodyDef { Id = 0, Position = new double3(0.0f, 0.0f, 0.0f) }
+                    new CelestialBodyDef
+                    {
+                        Id = 0, Position = new double3(-1.0f, -0.3f, 0.0f), Radius = 2.0f, Tilt = 22.34f, Period = 15.0f
+                    }
+                ]),
+            new EntityDef(Name: "Planet 2",
+                Components:
+                [
+                    new CelestialBodyDef
+                    {
+                        Id = 1, Position = new double3(2.5f, 1.0f, 0.0f), Radius = 0.5f, Tilt = 0.0f, Period = -50.0f
+                    }
                 ])
         ]);
 }

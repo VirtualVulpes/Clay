@@ -1,8 +1,6 @@
-using Armature.Core;
 using Armature.Rendering.Meshes;
 using Armature.Scene;
 using Armature.Scene.Systems;
-using Brutal.Numerics;
 using CommunityToolkit.HighPerformance;
 
 namespace Clay.Planet;
@@ -12,23 +10,17 @@ public sealed class BodySystem : ISystem
     private readonly World _world;
     private readonly MeshManager _meshes;
 
-    // node key to mesh id
-    private readonly Dictionary<ulong, MeshId> _meshIds = new();
-    
     private readonly List<BodyChunk[]> _chunks = [];
 
     public ReadOnlySpan<BodyChunk[]> Chunks => _chunks.AsSpan();
     
-    private static ulong BKey(BodyChunk chunk) => ((ulong)chunk.Face << 61) | ((ulong)chunk.Level << 56) |
-                                                  ((ulong)chunk.X << 28) | ((ulong)chunk.Y << 0);
-
     public BodySystem(World world, MeshManager meshes)
     {
         _world = world;
         _meshes = meshes;
     }
 
-    private void IncreaseLod(BodyChunk chunk)
+    public void IncreaseLod(BodyChunk chunk, double radius, int bodyId)
     {
         if (chunk.Level >= 28)
             return;
@@ -40,74 +32,65 @@ public sealed class BodySystem : ISystem
 
         chunk.Children =
         [
-            CreateBodyChunk(f, l, x, y),
-            CreateBodyChunk(f, l, x + 1, y),
-            CreateBodyChunk(f, l, x, y + 1),
-            CreateBodyChunk(f, l, x + 1, y + 1)
+            CreateBodyChunk(f, l, x, y, radius, bodyId),
+            CreateBodyChunk(f, l, x + 1, y, radius, bodyId),
+            CreateBodyChunk(f, l, x, y + 1, radius, bodyId),
+            CreateBodyChunk(f, l, x + 1, y + 1, radius, bodyId)
         ];
     }
-    
-    private void DecreaseLod(BodyChunk chunk)
+
+    public void DecreaseLod(BodyChunk chunk)
     {
-        RetireSubtree(chunk);
+        RetireChildren(chunk);
     }
 
-    private void RetireSubtree(BodyChunk chunk)
+    private void RetireChildren(BodyChunk chunk)
     {
-        if (chunk.Children != null)
-        {
-            foreach (var child in chunk.Children)
-            {
-                RetireSubtree(child);
-                _meshes.RemoveMesh(child.MeshId);
-            }
+        if (chunk.Children == null) return;
 
-            chunk.Children = null;
+        foreach (var c in chunk.Children)
+        {
+            RetireChildren(c);
+            _meshes.RemoveMesh(c.MeshId);
         }
+
+        chunk.Children = null;
     }
 
     public void Start()
     {
         foreach (var item in _world.Query<CelestialBodyComponent>())
         {
-            CreateChunks();
+            CreateChunks(item.C1);
         }
     }
 
-    public void CreateChunks()
+    public void CreateChunks(CelestialBodyComponent c)
     {
         _chunks.Add([
-            CreateBodyChunk(Face.Front, 0, 0, 0),
-            CreateBodyChunk(Face.Right, 0, 0, 0),
-            CreateBodyChunk(Face.Back, 0, 0, 0),
-            CreateBodyChunk(Face.Left, 0, 0, 0),
-            CreateBodyChunk(Face.Top, 0, 0, 0),
-            CreateBodyChunk(Face.Bottom, 0, 0, 0)
+            CreateBodyChunk(Face.Front, 0, 0, 0, c.Radius, c.Id),
+            CreateBodyChunk(Face.Right, 0, 0, 0, c.Radius, c.Id),
+            CreateBodyChunk(Face.Back, 0, 0, 0, c.Radius, c.Id),
+            CreateBodyChunk(Face.Left, 0, 0, 0, c.Radius, c.Id),
+            CreateBodyChunk(Face.Top, 0, 0, 0, c.Radius, c.Id),
+            CreateBodyChunk(Face.Bottom, 0, 0, 0, c.Radius, c.Id)
         ]);
     }
 
-    public BodyChunk CreateBodyChunk(Face face, uint level, uint x, uint y)
+    public BodyChunk CreateBodyChunk(Face face, uint level, uint x, uint y, double radius, int id)
     {
-        var chunk = new BodyChunk
+        var mesh = PlanetMeshGen.CreateChunkMesh(face, level, x, y, radius, out var maxOffset);
+
+        return new BodyChunk
         {
             Face = face,
             Level = level,
             X = x,
             Y = y,
             Children = null,
-            Center = PlanetMeshGen.GetChunkPosition(face, level, x, y)
+            Position = PlanetMeshGen.GetChunkPosition(face, level, x, y, radius),
+            BoundingRadius = maxOffset,
+            MeshId = _meshes.AddMesh(mesh)
         };
-
-        if (!_meshIds.ContainsKey(BKey(chunk)))
-        {
-            var meshId = _meshes.AddMesh(PlanetMeshGen.CreateChunkMesh(chunk.Face, chunk.Level, chunk.X, chunk.Y));
-            _meshIds.Add(BKey(chunk), meshId);
-        }
-
-        chunk.MeshId = _meshIds[BKey(chunk)];
-
-        return chunk;
     }
-    
-    public void Update(float deltaTime) { }
 }

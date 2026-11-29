@@ -4,7 +4,9 @@ namespace Clay.Rendering;
 
 public class PlanetRenderObject
 {
-    public float3 Center; // camera-relative
+    public float3 Position; // camera-relative
     public int ChunkIndex;
     public int ChunkCount;
+    public floatQuat Rotation;
+    public float3 ToSun;
 }

@@ -42,14 +42,16 @@ public static class PlanetMeshGen
 
     private static uint[]? _indices;
 
-    public static Mesh CreateChunkMesh(Face face, uint level, uint x, uint y)
+    public static Mesh CreateChunkMesh(Face face, uint level, uint x, uint y, double radius, out double maxOffset)
     {
         var scale = 1.0 / double.Pow(2, level);
         
         var vertices = new Vertex[VerticesPerSide * VerticesPerSide];
         
-        var nodeCenter = GetChunkPosition(face, level, x, y);
-        
+        var nodeCenter = GetChunkPosition(face, level, x, y, radius);
+
+        maxOffset = 0;
+            
         for (var v = 0; v < VerticesPerSide; v++)
         {
             var vOffset = (double)v / (VerticesPerSide - 1);
@@ -73,14 +75,19 @@ public static class PlanetMeshGen
                     cubePos.Z * double.Sqrt(1 - (xSq / 2) - (ySq / 2) + (xSq * ySq / 3))
                 );
 
+                var normal = MathEx.ToFloat(double3.NormalizeOrZero(spherePos));
+
+                spherePos *= radius;
                 spherePos -= nodeCenter;
-                
                 var floatPos = MathEx.ToFloat(spherePos);
+
+                var lengthSq = spherePos.LengthSquared();
+                if (lengthSq > maxOffset) maxOffset = lengthSq;
 
                 vertices[u + v * VerticesPerSide] = new Vertex
                 {
                     Position = floatPos,
-                    Normal = MathEx.ToFloat(double3.NormalizeOrZero(spherePos)),
+                    Normal = normal,
                     Uv = new float2((float)uOffset, 1.0f - (float)vOffset)
                 };
             }
@@ -103,12 +110,13 @@ public static class PlanetMeshGen
                     }
                 }
             }
-        } 
+        }
 
+        maxOffset = double.Sqrt(maxOffset);
         return new Mesh(vertices, _indices);
     }
 
-    public static double3 GetChunkPosition(Face face, uint level, uint x, uint y) // local position
+    public static double3 GetChunkPosition(Face face, uint level, uint x, uint y, double radius) // local position
     {
         var scale = 1.0 / double.Pow(2, level);
         var cubePos = Origins[(int)face] + 2 * (x + 0.5) * scale * UDirections[(int)face] + 2 * (y + 0.5) * scale * VDirections[(int)face];
@@ -123,6 +131,6 @@ public static class PlanetMeshGen
             cubePos.Z * double.Sqrt(1 - (xSq / 2) - (ySq / 2) + (xSq * ySq / 3))
         );
         
-        return double3.Normalize(spherePos);
+        return spherePos * radius;
     }
 }

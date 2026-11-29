@@ -15,11 +15,12 @@ public static class Pipelines
         var b = new MeshPipelineBuilder(graphics.Context.Device, graphics.Pipelines);
         DescriptorSetLayoutEx[] layouts = [graphics.CoreDescriptors.GlobalLayout, graphics.CoreDescriptors.PerFrameLayout];
         
-        b.Add("Planet", "world_space.vert", "planet.frag", new MeshPipelineOptions
+        b.Add("Planet", "planet.vert", "planet.frag", new MeshPipelineOptions
         {
             ColorFormat = graphics.SwapchainFormat,
+            Samples = graphics.Renderer.MsaaSamples,
             PolygonMode = VkPolygonMode.Line,
-            FragmentPushSize = ByteSize.Zero,
+            FragmentPushSize = ByteSize.Of<PushConstantBlocks.PlanetBlock>(),
             Layouts = layouts
         });    
     }

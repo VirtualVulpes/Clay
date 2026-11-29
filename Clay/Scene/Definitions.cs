@@ -8,9 +8,13 @@ public sealed record CelestialBodyDef : IComponentDef
 {
     public int Id;
     public double3 Position;
-    
+    public double Radius;
+    public float Tilt;
+    public float Period;
+
     public void Apply(World world, Entity entity, IAssetResolver assets)
     {
-        world.AddComponent(entity, new CelestialBodyComponent { Id = Id, Position = Position });
+        world.AddComponent(entity,
+            new CelestialBodyComponent { Id = Id, Position = Position, Radius = Radius, Tilt = Tilt, RotationPeriod = Period });
     }
 }

@@ -28,7 +28,7 @@ public class PlanetPass : IRenderPass
         var t = ctx.Targets;
 
         var colorAttachment = ctx.SceneColor.AsColorAttachment(cmd);
-        var depthAttachment = t.ResolvedDepth.AsDepthAttachment(cmd);
+        var depthAttachment = t.Depth.AsDepthAttachment(cmd);
 
         ctx.CommandBuffer.BeginRendering(
             new VkRenderingInfo
@@ -60,28 +60,66 @@ public class PlanetPass : IRenderPass
                 [ctx.GlobalDescriptorSet, ctx.PerFrameDescriptorSet],
                 null);
 
-        for (var i = 0; i < _scene.ChunkCount; i++)
+        for (var b = 0; b < _scene.BodyCount; b++)
         {
-            var chunk = _scene.Chunks[i];
-            
-            var model = float4x4.CreateTranslation(chunk.Position);
+            var body = _scene.Bodies[b];
+            var rot = float4x4.CreateFromQuaternion(body.Rotation);
 
-            var pushConsts = new PushConstantBlocks.VertexBlock
+            for (var i = 0; i < body.ChunkCount; i++)
             {
-                Mvp = model * ctx.ViewProj,
-                Model = model
-            };
+                var chunk = _scene.Chunks[body.ChunkIndex + i];
 
-            ctx.CommandBuffer.PushConstants(_pipeline.Layout, VkShaderStageFlags.VertexBit, ByteSize.Zero,
-                pushConsts);
+                var model = rot;
+                model.M41 = chunk.Position.X;
+                model.M42 = chunk.Position.Y;
+                model.M43 = chunk.Position.Z;
 
-            var gpuMesh = _meshes.GetGpuMesh(chunk.MeshId);
+                var vertPush = new PushConstantBlocks.VertexBlock
+                {
+                    Mvp = model * ctx.ViewProj,
+                    Model = model
+                };
+                ctx.CommandBuffer.PushConstants(_pipeline.Layout, VkShaderStageFlags.VertexBit, ByteSize.Zero,
+                    vertPush);
 
-            ctx.CommandBuffer.BindVertexBuffers(0, [gpuMesh.VertexBuffer], [new ByteSize64(0)]);
-            ctx.CommandBuffer.BindIndexBuffer(gpuMesh.IndexBuffer, new ByteSize64(0), VkIndexType.UInt32);
-            ctx.CommandBuffer.DrawIndexed(gpuMesh.IndexCount, 1, 0, 0, 0);
+                var fragPush = new PushConstantBlocks.PlanetBlock
+                {
+                    Color = GetColor(chunk.Level),
+                    LightDir = body.ToSun
+                    
+                };
+                ctx.CommandBuffer.PushConstants(_pipeline.Layout, VkShaderStageFlags.FragmentBit, ByteSize.Of<PushConstantBlocks.VertexBlock>(),
+                    fragPush);
+                
+                var gpuMesh = _meshes.GetGpuMesh(chunk.MeshId);
+
+                ctx.CommandBuffer.BindVertexBuffers(0, [gpuMesh.VertexBuffer], [new ByteSize64(0)]);
+                ctx.CommandBuffer.BindIndexBuffer(gpuMesh.IndexBuffer, new ByteSize64(0), VkIndexType.UInt32);
+                ctx.CommandBuffer.DrawIndexed(gpuMesh.IndexCount, 1, 0, 0, 0);
+            }
         }
 
         ctx.CommandBuffer.EndRendering();
+    }
+
+    private float3 GetColor(uint level)
+    {
+        switch (level % 6)
+        {
+            case 0:
+                return new float3(1.0f, 0.0f, 0.0f);
+            case 1:
+                return new float3(0.0f, 1.0f, 0.0f);
+            case 2:
+                return new float3(0.0f, 0.0f, 1.0f);
+            case 3:
+                return new float3(1.0f, 1.0f, 0.0f);
+            case 4:
+                return new float3(1.0f, 0.0f, 1.0f);
+            case 5:
+                return new float3(0.0f, 1.0f, 1.0f);
+            default:
+                return new float3(1.0f);
+        }
     }
 }

@@ -5,7 +5,8 @@ namespace Clay.Planet;
 
 public class BodyChunk
 {
-    public double3 Center;
+    public double3 Position;
+    public double BoundingRadius;
     public Face Face;
     public uint Level;
     public uint X;

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Armature.Core;
 using Armature.DebugUi;
 using Armature.Editor;
 using Armature.Input;
@@ -29,6 +30,7 @@ public sealed class App : IDisposable
 
     private readonly ImGuiManager _imGui;
 
+    private readonly SimulationTime _time;
     private readonly World _world;
     private readonly SystemManager _systems;
     private readonly CameraSystem _camera;
@@ -53,6 +55,7 @@ public sealed class App : IDisposable
 
         _sceneRenderer = new SceneRenderer(_graphics, _assets.Meshes);
 
+        _time = new SimulationTime();
         _world = new World();
 
         _systems = new SystemManager();
@@ -60,16 +63,15 @@ public sealed class App : IDisposable
         _systems.AddSystem(new RotateSystem(_world));
 
         var bodySystem = _systems.AddSystem(new BodySystem(_world, _assets.Meshes));
-        var bodyRenderSystem = _systems.AddSystem(new BodyRenderSystem(_world, bodySystem));
+        var bodyRenderSystem = _systems.AddSystem(new BodyRenderSystem(_world, bodySystem, _time));
         Pipelines.Register(_graphics);
-        _graphics.Renderer.AddPass(
-            new PlanetPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Planet"), _assets.Meshes),
-            RenderPhase.Scene);
+        _graphics.Renderer.AddPass(RenderPhase.Scene,
+            new PlanetPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Planet"), _assets.Meshes));
 
         _camera = _systems.AddSystem(new CameraSystem(_world));
 
         var resolver = new AssetResolver(_assets, _graphics.Pipelines);
-        new SceneLoader(resolver).Load(DemoScene.Create(), _world);
+        new SceneLoader(resolver).Load(PlanetScene.Create(), _world);
 
         _cameraController = new CameraController(_input, _viewport, _world, _camera);
 
@@ -93,6 +95,7 @@ public sealed class App : IDisposable
             var now = Stopwatch.GetTimestamp();
             var deltaTime = float.Min((float)Stopwatch.GetElapsedTime(last, now).TotalSeconds, 0.1f);
             last = now;
+            _time.Advance(deltaTime);
 
             _input.Update();
 
