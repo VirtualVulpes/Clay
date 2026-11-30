@@ -1,9 +1,9 @@
 using Armature.Core;
 using Brutal.Numerics;
 
-namespace Clay.Planet;
+namespace Clay.Celestial;
 
-public class BodyChunk
+public class CelestialChunk
 {
     public double3 Position;
     public double BoundingRadius;
@@ -11,6 +11,6 @@ public class BodyChunk
     public uint Level;
     public uint X;
     public uint Y;
-    public BodyChunk[]? Children;
+    public CelestialChunk[]? Children;
     public MeshId MeshId;
 }

@@ -2,7 +2,7 @@ using Brutal.Numerics;
 
 namespace Clay.Rendering;
 
-public class PlanetRenderObject
+public class CelestialRenderObject
 {
     public float3 Position; // camera-relative
     public int ChunkIndex;

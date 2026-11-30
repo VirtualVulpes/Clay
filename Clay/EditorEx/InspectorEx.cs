@@ -1,7 +1,8 @@
 using Armature.Editor;
 using Brutal.ImGuiApi;
 using Brutal.Numerics;
-using Clay.Planet;
+using Clay.Celestial;
+using Clay.Scene.Components;
 
 namespace Clay.EditorEx;
 
@@ -9,10 +10,10 @@ public static class InspectorEx
 {
     public static void Register(Inspector inspector)
     {
-        inspector.Register<CelestialBodyComponent>("Celestial Body", DrawCelestialBody);
+        inspector.Register<CelestialComponent>("Celestial Body", DrawCelestialBody);
     }
 
-    private static unsafe void DrawCelestialBody(ref CelestialBodyComponent c)
+    private static unsafe void DrawCelestialBody(ref CelestialComponent c)
     {
         ImGui.Text($"Id {c.Id}");
         fixed (double3* p = &c.Position)

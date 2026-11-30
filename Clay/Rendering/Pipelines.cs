@@ -15,23 +15,23 @@ public static class Pipelines
         var b = new MeshPipelineBuilder(graphics.Context.Device, graphics.Pipelines);
         DescriptorSetLayoutEx[] layouts = [graphics.CoreDescriptors.GlobalLayout, graphics.CoreDescriptors.PerFrameLayout];
         
-        b.Add("Planet Color", "planet.vert", "planet.frag", new MeshPipelineOptions
+        b.Add("Celestial Color", "celestial.vert", "celestial.frag", new MeshPipelineOptions
         {
             ColorFormat = graphics.SwapchainFormat,
             Samples = graphics.Renderer.MsaaSamples,
             PolygonMode = VkPolygonMode.Fill,
-            FragmentPushSize = ByteSize.Of<PushConstantBlocks.PlanetBlock>(),
+            FragmentPushSize = ByteSize.Of<PushConstantBlocks.CelestialBlock>(),
             Layouts = layouts,
-            CullMode = VkCullModeFlags.None
+            CullMode = VkCullModeFlags.BackBit
         });    
-        b.Add("Planet Wireframe", "planet.vert", "planet.frag", new MeshPipelineOptions
+        b.Add("Celestial Wireframe", "celestial.vert", "celestial.frag", new MeshPipelineOptions
         {
             ColorFormat = graphics.SwapchainFormat,
             Samples = graphics.Renderer.MsaaSamples,
             PolygonMode = VkPolygonMode.Line,
-            FragmentPushSize = ByteSize.Of<PushConstantBlocks.PlanetBlock>(),
+            FragmentPushSize = ByteSize.Of<PushConstantBlocks.CelestialBlock>(),
             Layouts = layouts,
-            CullMode = VkCullModeFlags.None
+            CullMode = VkCullModeFlags.BackBit
         });    
     }
 }

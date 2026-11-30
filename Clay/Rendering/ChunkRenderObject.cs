@@ -1,6 +1,6 @@
 using Armature.Core;
 using Brutal.Numerics;
-using Clay.Planet;
+using Clay.Celestial;
 
 namespace Clay.Rendering;
 

@@ -4,22 +4,22 @@ using Clay.Scene;
 
 namespace Clay.Scenes;
 
-public static class PlanetScene
+public static class CelestialScene
 {
-    public static SceneDef Create() => new(Name: "Planet Scene",
+    public static SceneDef Create() => new(Name: "Celestial Body Scene",
         Definitions:
         [
             new EntityDef(Name: "Earth",
                 Components:
                 [
-                    new CelestialBodyDef
-                        { Id = 1, Position = new double3(1e11, 0.0, 0.0), Radius = 6.4e6, Tilt = 22.34f, Period = -300.0f }
+                    new CelestialDef
+                        { Id = 1, Position = new double3(1e11, 0.0, 0.0), Radius = 6.4e6, Tilt = float.DegreesToRadians(22.34f), Period = -300.0f }
                 ]),
             new EntityDef(Name: "Moon",
                 Components:
                 [
-                    new CelestialBodyDef
-                        { Id = 0, Position = new double3(1e11 + 3e7, 0.0, 0.0), Radius = 1.7e6, Tilt = 1.53f, Period = 15.0f }
+                    new CelestialDef
+                        { Id = 0, Position = new double3(1e11 + 3e7, 0.0, 0.0), Radius = 1.7e6, Tilt = float.DegreesToRadians(1.53f), Period = 15.0f }
                 ]),
             new EntityDef(Name: "Earth Camera",
                 Components:

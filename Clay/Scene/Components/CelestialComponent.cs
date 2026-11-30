@@ -1,8 +1,8 @@
 using Brutal.Numerics;
 
-namespace Clay.Planet;
+namespace Clay.Scene.Components;
 
-public record struct CelestialBodyComponent
+public record struct CelestialComponent
 {
     public int Id;
     public double3 Position; // parent relative

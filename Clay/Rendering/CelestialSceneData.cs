@@ -1,8 +1,8 @@
 namespace Clay.Rendering;
 
-public sealed class PlanetSceneData
+public sealed class CelestialSceneData
 {
-    public PlanetRenderObject[] Bodies = [];
+    public CelestialRenderObject[] Bodies = [];
     public int BodyCount;
     public ChunkRenderObject[] Chunks = [];
     public int ChunkCount;

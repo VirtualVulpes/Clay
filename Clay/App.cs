@@ -11,9 +11,9 @@ using Brutal.GlfwApi;
 using Brutal.Numerics;
 using Clay.Debug;
 using Clay.EditorEx;
-using Clay.Planet;
 using Clay.Rendering;
 using Clay.Rendering.Passes;
+using Clay.Scene.Systems;
 using Clay.Scenes;
 
 namespace Clay;
@@ -39,7 +39,7 @@ public sealed class App : IDisposable
 
     private readonly Editor _editor;
 
-    private readonly PlanetDebug _planetDebug;
+    private readonly CelestialDebug _celestialDebug;
 
     public App()
     {
@@ -66,20 +66,20 @@ public sealed class App : IDisposable
         _systems.AddSystem(new RotateSystem(_world));
         _camera = _systems.AddSystem(new CameraSystem(_world));
         var resolver = new AssetResolver(_assets, _graphics.Pipelines);
-        new SceneLoader(resolver).Load(PlanetScene.Create(), _world);
+        new SceneLoader(resolver).Load(CelestialScene.Create(), _world);
         _cameraController = new CameraController(_input, _world, _camera);
 
         _editor = new Editor(_graphics, _input, _world, _imGui, _viewport);
         InspectorEx.Register(_editor.Inspector);
 
-        _planetDebug = new PlanetDebug();
-        var bodySystem = _systems.AddSystem(new BodySystem(_world, _assets.Meshes));
+        _celestialDebug = new CelestialDebug();
+        var bodySystem = _systems.AddSystem(new CelestialSystem(_world, _assets.Meshes));
         var bodyRenderSystem =
-            _systems.AddSystem(new BodyRenderSystem(_world, bodySystem, _time, _cameraController, _planetDebug));
+            _systems.AddSystem(new CelestialRenderSystem(_world, bodySystem, _time, _cameraController, _celestialDebug));
         Pipelines.Register(_graphics);
         _graphics.Renderer.AddPass(RenderPhase.Scene,
-            new PlanetPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Planet Color"),
-                _graphics.Pipelines.GetPipeline("Planet Wireframe"), _assets.Meshes, _planetDebug));
+            new CelestialPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Celestial Color"),
+                _graphics.Pipelines.GetPipeline("Celestial Wireframe"), _assets.Meshes, _celestialDebug));
     }
 
     public void Run()
@@ -91,7 +91,7 @@ public sealed class App : IDisposable
         var last = Stopwatch.GetTimestamp();
 
         var renderSystem = _systems.GetSystem<RenderSystem>();
-        var planetSystem = _systems.GetSystem<BodyRenderSystem>();
+        var celestials = _systems.GetSystem<CelestialRenderSystem>();
 
         while (!_window.ShouldClose)
         {
@@ -117,8 +117,8 @@ public sealed class App : IDisposable
 
             renderSystem.BuildScene(_camera.GetActiveCameraData(_viewport.IsValid ? _viewport.Size : _graphics.Size));
 
-            planetSystem.BuildCelestialBodies(renderSystem.Scene.CameraOrigin, renderSystem.Scene.Frustum);
-            _planetDebug.Draw();
+            celestials.BuildCelestialBodies(renderSystem.Scene.CameraOrigin, renderSystem.Scene.Frustum);
+            _celestialDebug.Draw();
             SimulationTimeDebug.Draw(_time);
 
             _sceneRenderer.Submit(renderSystem.Scene);

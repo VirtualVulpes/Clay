@@ -1,10 +1,10 @@
 using Armature.Scene;
 using Brutal.Numerics;
-using Clay.Planet;
+using Clay.Scene.Components;
 
 namespace Clay.Scene;
 
-public sealed record CelestialBodyDef : IComponentDef
+public sealed record CelestialDef : IComponentDef
 {
     public int Id;
     public double3 Position;
@@ -15,6 +15,6 @@ public sealed record CelestialBodyDef : IComponentDef
     public void Apply(World world, Entity entity, IAssetResolver assets)
     {
         world.AddComponent(entity,
-            new CelestialBodyComponent { Id = Id, Position = Position, Radius = Radius, Tilt = Tilt, RotationPeriod = Period });
+            new CelestialComponent { Id = Id, Position = Position, Radius = Radius, Tilt = Tilt, RotationPeriod = Period });
     }
 }

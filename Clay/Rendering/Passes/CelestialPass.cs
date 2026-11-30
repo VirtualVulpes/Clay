@@ -10,15 +10,15 @@ using Clay.Debug;
 
 namespace Clay.Rendering.Passes;
 
-public class PlanetPass : IRenderPass
+public class CelestialPass : IRenderPass
 {
-    private readonly PlanetSceneData _scene;
+    private readonly CelestialSceneData _scene;
     private readonly Pipeline _color;
     private readonly Pipeline _wireframe;
     private readonly MeshManager _meshes;
-    private readonly PlanetDebug _debug;
+    private readonly CelestialDebug _debug;
 
-    public PlanetPass(PlanetSceneData scene, Pipeline color, Pipeline wireframe, MeshManager meshes, PlanetDebug debug)
+    public CelestialPass(CelestialSceneData scene, Pipeline color, Pipeline wireframe, MeshManager meshes, CelestialDebug debug)
     {
         _scene = scene;
         _color = color;
@@ -89,7 +89,7 @@ public class PlanetPass : IRenderPass
                 ctx.CommandBuffer.PushConstants(pipeline.Layout, VkShaderStageFlags.VertexBit, ByteSize.Zero,
                     vertPush);
 
-                var fragPush = new PushConstantBlocks.PlanetBlock
+                var fragPush = new PushConstantBlocks.CelestialBlock
                 {
                     Color = GetColor(chunk.Level),
                     LightDir = body.ToSun
