@@ -2,7 +2,6 @@ using System.Diagnostics;
 using Armature.Core;
 using Armature.DebugUi;
 using Armature.Editor;
-using Armature.Editor.Passes;
 using Armature.Input;
 using Armature.Rendering;
 using Armature.Scene;
@@ -70,7 +69,7 @@ public sealed class App : IDisposable
         new SceneLoader(resolver).Load(CelestialScene.Create(), _world);
         _cameraController = new CameraController(_input, _world, _camera);
 
-        _editor = new Editor(_graphics, _input, _world, _imGui, _viewport);
+        _editor = new Editor(_graphics, _assets.Meshes, _input, _world, _imGui, _viewport);
         InspectorEx.Register(_editor.Inspector);
 
         _celestialDebug = new CelestialDebug();
@@ -82,10 +81,6 @@ public sealed class App : IDisposable
         _graphics.Renderer.AddPass(RenderPhase.Scene,
             new CelestialPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Celestial Color"),
                 _graphics.Pipelines.GetPipeline("Celestial Wireframe"), _assets.Meshes, _celestialDebug));
-
-        var widgets = _systems.AddSystem(new WidgetRenderSystem(_assets.Meshes));
-        _graphics.Renderer.AddPass(RenderPhase.Scene, new WidgetPass(_graphics.Pipelines.GetPipeline("Widget"),
-            widgets.Scene));
     }
 
     public void Run()
@@ -98,7 +93,6 @@ public sealed class App : IDisposable
 
         var renderSystem = _systems.GetSystem<RenderSystem>();
         var celestials = _systems.GetSystem<CelestialRenderSystem>();
-        var widgets = _systems.GetSystem<WidgetRenderSystem>();
 
         while (!_window.ShouldClose)
         {
@@ -123,14 +117,13 @@ public sealed class App : IDisposable
             _cameraController.Update(deltaTime);
 
             renderSystem.BuildScene(_camera.GetActiveCameraData(_viewport.IsValid ? _viewport.Size : _graphics.Size));
+            _editor.OnSceneBuilt(renderSystem.Scene);
 
             celestials.BuildCelestialBodies(renderSystem.Scene.CameraOrigin, renderSystem.Scene.Frustum);
             _celestialDebug.Draw();
-
-            widgets.BuildWidgets(renderSystem.Scene.CameraOrigin);
-
+            
             SimulationTimeDebug.Draw(_time);
-
+            
             _sceneRenderer.Submit(renderSystem.Scene);
             _graphics.Renderer.DrawFrame(_sceneRenderer.Items, _sceneRenderer.ViewProj);
         }

@@ -8,6 +8,7 @@ public sealed class CelestialDebug
     public bool IsWireframe;
     public bool HorizonCulling = true;
     public bool FrustumCulling = true;
+    public bool ShowAxes = false;
     
     public int LeavesEmitted;
     public int LeavesCulledHorizon;
@@ -21,6 +22,7 @@ public sealed class CelestialDebug
         ImGui.Checkbox("Wireframe"u8, ref IsWireframe);
         ImGui.Checkbox("Horizon Culling"u8, ref HorizonCulling);
         ImGui.Checkbox("Frustum Culling"u8, ref FrustumCulling);
+        ImGui.Checkbox("Show Axes"u8, ref ShowAxes);
         ImGui.Text($"Horizon Culls: {LeavesCulledHorizon}");
         ImGui.Text($"Frustum Culls: {LeavesCulledFrustum}");
         ImGui.Text($"Leaves Emitted: {LeavesEmitted}");
