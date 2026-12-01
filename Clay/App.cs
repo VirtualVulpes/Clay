@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Armature.Core;
 using Armature.DebugUi;
 using Armature.Editor;
+using Armature.Editor.Passes;
 using Armature.Input;
 using Armature.Rendering;
 using Armature.Scene;
@@ -75,11 +76,16 @@ public sealed class App : IDisposable
         _celestialDebug = new CelestialDebug();
         var bodySystem = _systems.AddSystem(new CelestialSystem(_world, _assets.Meshes));
         var bodyRenderSystem =
-            _systems.AddSystem(new CelestialRenderSystem(_world, bodySystem, _time, _cameraController, _celestialDebug));
+            _systems.AddSystem(new CelestialRenderSystem(_world, bodySystem, _time, _cameraController,
+                _celestialDebug));
         Pipelines.Register(_graphics);
         _graphics.Renderer.AddPass(RenderPhase.Scene,
             new CelestialPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Celestial Color"),
                 _graphics.Pipelines.GetPipeline("Celestial Wireframe"), _assets.Meshes, _celestialDebug));
+
+        var widgets = _systems.AddSystem(new WidgetRenderSystem(_assets.Meshes));
+        _graphics.Renderer.AddPass(RenderPhase.Scene, new WidgetPass(_graphics.Pipelines.GetPipeline("Widget"),
+            widgets.Scene));
     }
 
     public void Run()
@@ -92,6 +98,7 @@ public sealed class App : IDisposable
 
         var renderSystem = _systems.GetSystem<RenderSystem>();
         var celestials = _systems.GetSystem<CelestialRenderSystem>();
+        var widgets = _systems.GetSystem<WidgetRenderSystem>();
 
         while (!_window.ShouldClose)
         {
@@ -119,6 +126,9 @@ public sealed class App : IDisposable
 
             celestials.BuildCelestialBodies(renderSystem.Scene.CameraOrigin, renderSystem.Scene.Frustum);
             _celestialDebug.Draw();
+
+            widgets.BuildWidgets(renderSystem.Scene.CameraOrigin);
+
             SimulationTimeDebug.Draw(_time);
 
             _sceneRenderer.Submit(renderSystem.Scene);
