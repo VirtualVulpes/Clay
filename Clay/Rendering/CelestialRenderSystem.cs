@@ -16,7 +16,6 @@ public sealed class CelestialRenderSystem : ISystem
     private readonly CelestialSystem _celestialSystem;
     private readonly CameraController _cameraController;
     private readonly CelestialDebug _debug;
-    private readonly Dictionary<uint, Entity> _frameToEntity;
 
     private const double SplitFactor = 2.0;
     private const double MergeFactor = 2.5;
@@ -43,13 +42,12 @@ public sealed class CelestialRenderSystem : ISystem
     public CelestialSceneData Scene { get; } = new();
 
     public CelestialRenderSystem(World world, CelestialSystem celestialSystem, CameraController cameraController,
-        CelestialDebug debug, Dictionary<uint, Entity> frameToEntity)
+        CelestialDebug debug)
     {
         _world = world;
         _celestialSystem = celestialSystem;
         _cameraController = cameraController;
         _debug = debug;
-        _frameToEntity = frameToEntity;
     }
 
     public void BuildCelestialBodies(double3 cameraPos, in Frustum frustum)
@@ -70,18 +68,17 @@ public sealed class CelestialRenderSystem : ISystem
 
         var nearestAltitude = double.MaxValue;
         CelestialComponent? nearestBody = null;
-        FrameResolvedComponent? nearestFrame = null;
+        FrameWorldComponent? nearestFrame = null;
 
         foreach (var item in query)
         {
             var id = item.C1.Id;
             var radius = item.C1.Radius;
 
-            var frameEntity = _frameToEntity[item.C1.Id];
-            var resolved = _world.GetComponent<FrameResolvedComponent>(frameEntity);
+            var world = _world.GetComponent<FrameWorldComponent>(item.Entity);
 
-            var pos = resolved.Offset;
-            var q = resolved.Orientation;
+            var pos = world.Position;
+            var q = world.Orientation;
 
             var qInv = doubleQuat.Conjugate(q);
             var camLocal = double3.Transform(cameraPos - pos, qInv);
@@ -91,7 +88,7 @@ public sealed class CelestialRenderSystem : ISystem
             {
                 nearestAltitude = altitude;
                 nearestBody = item.C1;
-                nearestFrame = resolved;
+                nearestFrame = world;
             }
 
             var horizon = new HorizonData(camLocal, radius);
@@ -126,7 +123,7 @@ public sealed class CelestialRenderSystem : ISystem
         {
             if (nearestAltitude < body.Radius * 0.18 && _inRange || nearestAltitude < body.Radius * 0.15 && !_inRange)
             {
-                _cameraController.SetUpDirection(MathEx.ToFloat(double3.NormalizeOrZero(cameraPos - frame.Offset)));
+                _cameraController.SetUpDirection(MathEx.ToFloat(double3.NormalizeOrZero(cameraPos - frame.Position)));
                 _inRange = true;
             }
             else

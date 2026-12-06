@@ -69,7 +69,7 @@ public sealed class App : IDisposable
         var resolver = new AssetResolver(_assets, _graphics.Pipelines);
         var scene = CelestialScene.Create();
         new SceneLoader(resolver).Load(scene, _world);
-        var frameToEntity = new CelestialSceneLoader().Load(scene, _world);
+        new CelestialSceneLoader().Load(scene, _world);
         _cameraController = new CameraController(_input, _world, _camera);
 
         _editor = new Editor(_graphics, _assets.Meshes, _input, _world, _imGui, _viewport);
@@ -79,8 +79,7 @@ public sealed class App : IDisposable
         var bodySystem = _systems.AddSystem(new CelestialSystem(_world, _assets.Meshes));
         _systems.AddSystem(new FrameSystem(_world, _time));
         var bodyRenderSystem =
-            _systems.AddSystem(new CelestialRenderSystem(_world, bodySystem, _cameraController,
-                _celestialDebug, frameToEntity));
+            _systems.AddSystem(new CelestialRenderSystem(_world, bodySystem, _cameraController, _celestialDebug));
         Pipelines.Register(_graphics);
         _graphics.Renderer.AddPass(RenderPhase.Scene,
             new CelestialPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Celestial Color"),
@@ -125,9 +124,9 @@ public sealed class App : IDisposable
 
             celestials.BuildCelestialBodies(renderSystem.Scene.CameraOrigin, renderSystem.Scene.Frustum);
             _celestialDebug.Draw();
-            
+
             SimulationTimeDebug.Draw(_time);
-            
+
             _sceneRenderer.Submit(renderSystem.Scene);
             _graphics.Renderer.DrawFrame(_sceneRenderer.Items, _sceneRenderer.ViewProj);
         }

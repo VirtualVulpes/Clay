@@ -2,8 +2,8 @@ using Brutal.Numerics;
 
 namespace Clay.Scene.Components;
 
-// relative to parent
-public struct FrameResolvedComponent
+// resolved
+public struct FrameLocalComponent
 {
     public double3 Offset;
     public doubleQuat Orientation;

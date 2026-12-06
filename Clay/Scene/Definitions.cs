@@ -4,13 +4,16 @@ using Clay.Scene.Components;
 
 namespace Clay.Scene;
 
-public sealed record FrameDef(
-    string Name,
-    uint Id,
-    uint? ParentId,
-    TranslationDef Translation,
-    RotationDef Rotation,
-    CelestialDef? Body = null) : ISceneDef;
+public sealed record FrameDef : ISceneDef
+{
+    public string Name;
+    public uint Id;
+    public uint? ParentId;
+    public TranslationDef Translation = new FixedOffsetDef(double3.Zero);
+    public RotationDef Rotation = new FixedRotationDef(doubleQuat.Identity);
+    public CelestialDef? Body = null;
+    public FrameDef[]? Children = null;
+}
 
 public sealed record CelestialDef : IComponentDef
 {

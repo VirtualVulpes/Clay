@@ -1,6 +1,8 @@
 using Armature.Scene;
 using Armature.Scene.Components;
+using Brutal.Numerics;
 using Clay.Scene.Components;
+using Clay.Utility;
 
 namespace Clay.Scene;
 
@@ -8,50 +10,53 @@ public sealed class CelestialSceneLoader
 {
     public Dictionary<uint, Entity> Load(SceneDef scene, World world)
     {
+        var containerOf = new Dictionary<uint, uint>();
+        var frameDefs = FlattenFrames(scene, containerOf);
+        var sorted = FrameGraph.SortParentsFirst(frameDefs);
+
         var frameToEntity = new Dictionary<uint, Entity>();
 
-        // first pass: create frames
-        foreach (var def in scene.Definitions)
+        foreach (var (def, depth) in sorted)
         {
-            switch (def)
-            {
-                case FrameDef frameDef:
-                    LoadFrame(frameDef, world, frameToEntity);
-                    break;
-            }
+            var entity = LoadFrame(def, world);
+            frameToEntity[def.Id] = entity;
+
+            var parent = def.ParentId is { } pId ? frameToEntity[pId] : Entity.Invalid;
+            world.AddComponent(entity, new FrameLinkComponent { Parent = parent, Depth = depth });
         }
 
-        // second pass: assign parents
-        foreach (var def in scene.Definitions)
+        foreach (var (childId, containerId) in containerOf)
         {
-            switch (def)
-            {
-                case FrameDef frameDef:
-                    LinkFrame(frameDef, world, frameToEntity);
-                    break;
-            }
+            if (!frameToEntity.TryGetValue(childId, out var child) ||
+                !frameToEntity.TryGetValue(containerId, out var container))
+                throw new InvalidOperationException(
+                    $"Missing entity while setting scene parent from frame {childId} (container {containerId})");
+
+            world.AddComponent(child, new ParentComponent { Parent = container });
         }
 
         return frameToEntity;
     }
 
-    private Entity LoadFrame(FrameDef frameDef, World world, Dictionary<uint, Entity> frameToEntity)
+    private Entity LoadFrame(FrameDef frameDef, World world)
     {
         var entity = world.CreateEntity();
+
         world.AddComponent(entity, new NameComponent
         {
             Name = frameDef.Name
         });
-        
+
         if (frameDef.Body is { } body)
             world.AddComponent(entity, new CelestialComponent { Id = body.Id, Radius = body.Radius });
-        
-        var resolved = new FrameResolvedComponent();
+
+        var frameLocal = new FrameLocalComponent { Offset = double3.Zero, Orientation = doubleQuat.Identity };
+        var frameWorld = new FrameWorldComponent { Position = double3.Zero, Orientation = doubleQuat.Identity };
 
         switch (frameDef.Translation)
         {
             case FixedOffsetDef f:
-                resolved.Offset = f.Offset;
+                frameLocal.Offset = f.Offset;
                 break;
             case OrbitDef:
                 throw new NotImplementedException("Orbit frames");
@@ -65,7 +70,7 @@ public sealed class CelestialSceneLoader
         switch (frameDef.Rotation)
         {
             case FixedRotationDef f:
-                resolved.Orientation = f.Orientation;
+                frameLocal.Orientation = f.Orientation;
                 break;
             case SpinDef s:
                 world.AddComponent(entity,
@@ -78,30 +83,34 @@ public sealed class CelestialSceneLoader
                 throw new ArgumentOutOfRangeException();
         }
 
-        world.AddComponent(entity, resolved);
-
-        if (frameToEntity.ContainsKey(frameDef.Id))
-            throw new InvalidOperationException($"Duplicate frame id ({frameDef.Id}) from '{frameDef.Name}'");
-
-        frameToEntity[frameDef.Id] = entity;
+        world.AddComponent(entity, frameLocal);
+        world.AddComponent(entity, frameWorld);
 
         return entity;
     }
 
-    private void LinkFrame(FrameDef frameDef, World world, Dictionary<uint, Entity> frameToEntity)
+    private List<FrameDef> FlattenFrames(SceneDef scene, Dictionary<uint, uint> containerOf)
     {
-        if (frameDef.ParentId is not { } parentId)
-        {
-            world.AddComponent(frameToEntity[frameDef.Id], new FrameLinkComponent { Parent = Entity.Invalid });
-            return;
-        }
+        var result = new List<FrameDef>();
 
-        if (frameDef.Id == parentId)
-            throw new InvalidOperationException($"Frame with id {frameDef.Id} cannot be parented to itself");
+        foreach (var def in scene.Definitions)
+            if (def is FrameDef frame)
+                Flatten(frame, null, result, containerOf);
 
-        if (!frameToEntity.TryGetValue(parentId, out var parent))
-            throw new InvalidOperationException($"Invalid frame parent id ({parentId}) from '{frameDef.Name}'");
+        return result;
+    }
 
-        world.AddComponent(frameToEntity[frameDef.Id], new FrameLinkComponent { Parent = parent });
+    private void Flatten(FrameDef frame, uint? containerId, List<FrameDef> result, Dictionary<uint, uint> containerOf)
+    {
+        var parentId = frame.ParentId ?? containerId;
+        result.Add(frame with { ParentId = parentId, Children = null });
+
+        if (containerId is { } cId)
+            containerOf[frame.Id] = cId;
+
+        if (frame.Children is null) return;
+
+        foreach (var child in frame.Children)
+            Flatten(child, frame.Id, result, containerOf);
     }
 }
