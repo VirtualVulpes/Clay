@@ -9,18 +9,30 @@ public static class CelestialScene
     public static SceneDef Create() => new(Name: "Celestial Body Scene",
         Definitions:
         [
-            new EntityDef(Name: "Earth",
-                Components:
-                [
-                    new CelestialDef
-                        { Id = 1, Position = new double3(1e11, 0.0, 0.0), Radius = 6.4e6, Tilt = float.DegreesToRadians(22.34f), Period = -300.0f }
-                ]),
-            new EntityDef(Name: "Moon",
-                Components:
-                [
-                    new CelestialDef
-                        { Id = 0, Position = new double3(1e11 + 3e7, 0.0, 0.0), Radius = 1.7e6, Tilt = float.DegreesToRadians(1.53f), Period = 15.0f }
-                ]),
+            new FrameDef(
+                Name: "Sun",
+                Id: 0,
+                ParentId: null,
+                Translation: new FixedOffsetDef(new double3(0.0)),
+                Rotation: new FixedRotationDef(doubleQuat.Identity),
+                Body: new CelestialDef { Id = 0, Radius = 6.957e8 }
+            ),
+            new FrameDef(
+                Name: "Earth",
+                Id: 1,
+                ParentId: 0,
+                Translation: new FixedOffsetDef(new double3(1e11, 0.0, 0.0)),
+                Rotation: new SpinDef(22.34, -300.0),
+                Body: new CelestialDef { Id = 1, Radius = 6.371e6 }
+            ),
+            new FrameDef(
+                Name: "Moon",
+                Id: 2,
+                ParentId: 0,
+                Translation: new FixedOffsetDef(new double3(1e11 + 3e7, 0.0, 0.0)),
+                Rotation: new SpinDef(1.53, 15.0),
+                Body: new CelestialDef { Id = 2, Radius = 1.7374e6 }
+            ),
             new EntityDef(Name: "Earth Camera",
                 Components:
                 [
@@ -39,7 +51,7 @@ public static class CelestialScene
                 [
                     new TransformDef
                     {
-                        Position = new double3(1e11+3e7, 0.5e6, 6e6),
+                        Position = new double3(1e11 + 3e7, 0.5e6, 6e6),
                         Scale = new float3(0.2f, 0.2f, 0.2f)
                     },
                     new MeshDef("cube"),

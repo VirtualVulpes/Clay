@@ -14,9 +14,9 @@ public sealed class CelestialRenderSystem : ISystem
 {
     private readonly World _world;
     private readonly CelestialSystem _celestialSystem;
-    private readonly SimulationTime _time;
     private readonly CameraController _cameraController;
     private readonly CelestialDebug _debug;
+    private readonly Dictionary<uint, Entity> _frameToEntity;
 
     private const double SplitFactor = 2.0;
     private const double MergeFactor = 2.5;
@@ -42,15 +42,14 @@ public sealed class CelestialRenderSystem : ISystem
 
     public CelestialSceneData Scene { get; } = new();
 
-    public CelestialRenderSystem(World world, CelestialSystem celestialSystem, SimulationTime time,
-        CameraController cameraController,
-        CelestialDebug debug)
+    public CelestialRenderSystem(World world, CelestialSystem celestialSystem, CameraController cameraController,
+        CelestialDebug debug, Dictionary<uint, Entity> frameToEntity)
     {
         _world = world;
         _celestialSystem = celestialSystem;
-        _time = time;
         _cameraController = cameraController;
         _debug = debug;
+        _frameToEntity = frameToEntity;
     }
 
     public void BuildCelestialBodies(double3 cameraPos, in Frustum frustum)
@@ -71,22 +70,18 @@ public sealed class CelestialRenderSystem : ISystem
 
         var nearestAltitude = double.MaxValue;
         CelestialComponent? nearestBody = null;
+        FrameResolvedComponent? nearestFrame = null;
 
         foreach (var item in query)
         {
             var id = item.C1.Id;
-            var pos = item.C1.Position;
             var radius = item.C1.Radius;
 
-            var q = doubleQuat.Identity;
-            if (item.C1.RotationPeriod != 0)
-            {
-                var turns = (_time.Elapsed / item.C1.RotationPeriod) % 1.0;
-                var spinAngle = turns * 2.0 * double.Pi;
-                var spin = doubleQuat.CreateFromAxisAngle(double3.UnitY, spinAngle);
-                var tilt = doubleQuat.CreateFromAxisAngle(double3.UnitZ, item.C1.Tilt);
-                q = spin * tilt;
-            }
+            var frameEntity = _frameToEntity[item.C1.Id];
+            var resolved = _world.GetComponent<FrameResolvedComponent>(frameEntity);
+
+            var pos = resolved.Offset;
+            var q = resolved.Orientation;
 
             var qInv = doubleQuat.Conjugate(q);
             var camLocal = double3.Transform(cameraPos - pos, qInv);
@@ -96,13 +91,14 @@ public sealed class CelestialRenderSystem : ISystem
             {
                 nearestAltitude = altitude;
                 nearestBody = item.C1;
+                nearestFrame = resolved;
             }
 
             var horizon = new HorizonData(camLocal, radius);
 
             var startIndex = Scene.ChunkCount;
             var chunkCount = 0;
-            foreach (var chunk in _celestialSystem.Chunks[id])
+            foreach (var chunk in _celestialSystem.Chunks[(int)id])
             {
                 if (!_debug.FreezeLod)
                     UpdateNode(chunk, camLocal, radius, horizon);
@@ -119,18 +115,18 @@ public sealed class CelestialRenderSystem : ISystem
                 Rotation = MathEx.ToFloat(q),
                 ToSun = MathEx.ToFloat(toSun)
             };
-            
+
             // surface-local axes
             if (_debug.ShowAxes)
                 Gizmos.Axes(pos, double4x4.CreateFromQuaternion(q), radius * 2, 200000);
         }
 
         _cameraController.SpeedMultiplier = float.Clamp((float)nearestAltitude, 1.0f, float.MaxValue);
-        if (nearestBody is { } body)
+        if (nearestBody is { } body && nearestFrame is { } frame)
         {
             if (nearestAltitude < body.Radius * 0.18 && _inRange || nearestAltitude < body.Radius * 0.15 && !_inRange)
             {
-                _cameraController.SetUpDirection(MathEx.ToFloat(double3.NormalizeOrZero(cameraPos - body.Position)));
+                _cameraController.SetUpDirection(MathEx.ToFloat(double3.NormalizeOrZero(cameraPos - frame.Offset)));
                 _inRange = true;
             }
             else

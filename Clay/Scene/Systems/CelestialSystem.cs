@@ -4,7 +4,6 @@ using Armature.Scene.Systems;
 using Clay.Celestial;
 using Clay.Scene.Components;
 using Clay.Utility;
-using CommunityToolkit.HighPerformance;
 
 namespace Clay.Scene.Systems;
 
@@ -13,10 +12,10 @@ public sealed class CelestialSystem : ISystem
     private readonly World _world;
     private readonly MeshManager _meshes;
 
-    private readonly List<CelestialChunk[]> _chunks = [];
+    private CelestialChunk[][] _chunks = [];
 
     public ReadOnlySpan<CelestialChunk[]> Chunks => _chunks.AsSpan();
-    
+
     public CelestialSystem(World world, MeshManager meshes)
     {
         _world = world;
@@ -70,14 +69,17 @@ public sealed class CelestialSystem : ISystem
 
     public void CreateChunks(CelestialComponent c)
     {
-        _chunks.Add([
+        if (_chunks.Length <= c.Id) Array.Resize(ref _chunks, int.Max(16, _chunks.Length * 2));
+
+        _chunks[c.Id] =
+        [
             CreateChunk(Face.Front, 0, 0, 0, c.Radius),
             CreateChunk(Face.Right, 0, 0, 0, c.Radius),
             CreateChunk(Face.Back, 0, 0, 0, c.Radius),
             CreateChunk(Face.Left, 0, 0, 0, c.Radius),
             CreateChunk(Face.Top, 0, 0, 0, c.Radius),
             CreateChunk(Face.Bottom, 0, 0, 0, c.Radius)
-        ]);
+        ];
     }
 
     public CelestialChunk CreateChunk(Face face, uint level, uint x, uint y, double radius)

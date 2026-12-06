@@ -8,7 +8,7 @@ public sealed class CelestialDebug
     public bool IsWireframe;
     public bool HorizonCulling = true;
     public bool FrustumCulling = true;
-    public bool ShowAxes = false;
+    public bool ShowAxes = true;
     
     public int LeavesEmitted;
     public int LeavesCulledHorizon;
