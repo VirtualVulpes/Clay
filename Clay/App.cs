@@ -80,6 +80,7 @@ public sealed class App : IDisposable
         _systems.AddSystem(new FrameSystem(_world, _time));
         var bodyRenderSystem =
             _systems.AddSystem(new CelestialRenderSystem(_world, bodySystem, _cameraController, _celestialDebug));
+        _systems.AddSystem(new DebugSystem(_world, _camera, _celestialDebug));
         Pipelines.Register(_graphics);
         _graphics.Renderer.AddPass(RenderPhase.Scene,
             new CelestialPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Celestial Color"),

@@ -112,10 +112,6 @@ public sealed class CelestialRenderSystem : ISystem
                 Rotation = MathEx.ToFloat(q),
                 ToSun = MathEx.ToFloat(toSun)
             };
-
-            // surface-local axes
-            if (_debug.ShowAxes)
-                Gizmos.Axes(pos, double4x4.CreateFromQuaternion(q), radius * 2, 200000);
         }
 
         _cameraController.SpeedMultiplier = float.Clamp((float)nearestAltitude, 1.0f, float.MaxValue);
