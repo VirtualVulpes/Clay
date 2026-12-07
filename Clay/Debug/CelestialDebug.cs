@@ -1,4 +1,7 @@
+using Armature.Editor;
+using Armature.Scene;
 using Brutal.ImGuiApi;
+using Clay.Scene.Components;
 
 namespace Clay.Debug;
 
@@ -14,8 +17,23 @@ public sealed class CelestialDebug
     public int LeavesCulledHorizon;
     public int LeavesCulledFrustum;
     public double Altitude;
+
+    private readonly World _world;
+    private readonly CameraSystem _camera;
+
+    public CelestialDebug(World world, CameraSystem camera)
+    {
+        _world = world;
+        _camera = camera;
+    }
     
     public void Draw()
+    {
+        DrawImGui();
+        DrawGizmos();
+    }
+
+    private void DrawImGui()
     {
         ImGui.Begin("Celestial Body Debug"u8);
         ImGui.Checkbox("Freeze LOD"u8, ref FreezeLod);
@@ -37,5 +55,23 @@ public sealed class CelestialDebug
                 break;
         }
         ImGui.End();
+    }
+
+    private void DrawGizmos()
+    {
+        if (!ShowAxes) return;
+
+        var cameraState = _world.GetComponent<FrameStateComponent>(_camera.ActiveCamera);
+        var frameState = _world.GetComponent<FrameWorldComponent>(cameraState.Frame);
+
+        var pos = frameState.Position + frameState.Orientation * cameraState.Position;
+        
+        foreach (var item in _world.Query<FrameWorldComponent>())
+        {
+            if (_world.TryGetComponent<CelestialComponent>(item.Entity, out var c))
+                Gizmos.Axes(item.C1.Position, item.C1.Orientation, c.Radius * 2.0, 2e5f);
+            else
+                Gizmos.Axes(item.C1.Position, item.C1.Orientation, (item.C1.Position - pos).Length() * 0.2, 2e5f);
+        }
     }
 }

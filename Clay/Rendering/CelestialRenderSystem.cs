@@ -1,5 +1,4 @@
 using Armature.Core;
-using Armature.Editor;
 using Armature.Scene;
 using Armature.Scene.Systems;
 using Brutal.Numerics;
@@ -22,7 +21,6 @@ public sealed class CelestialRenderSystem : ISystem
     private const int MaxLevel = 28;
 
     private Frustum _frustum;
-    private bool _inRange;
 
     private readonly struct HorizonData
     {
@@ -67,9 +65,7 @@ public sealed class CelestialRenderSystem : ISystem
         Scene.ChunkCount = 0;
 
         var nearestAltitude = double.MaxValue;
-        CelestialComponent? nearestBody = null;
-        FrameWorldComponent? nearestFrame = null;
-
+        
         foreach (var item in query)
         {
             var id = item.C1.Id;
@@ -85,11 +81,7 @@ public sealed class CelestialRenderSystem : ISystem
 
             var altitude = camLocal.Length() - radius;
             if (altitude < nearestAltitude)
-            {
                 nearestAltitude = altitude;
-                nearestBody = item.C1;
-                nearestFrame = world;
-            }
 
             var horizon = new HorizonData(camLocal, radius);
 
@@ -115,19 +107,7 @@ public sealed class CelestialRenderSystem : ISystem
         }
 
         _cameraController.SpeedMultiplier = float.Clamp((float)nearestAltitude, 1.0f, float.MaxValue);
-        if (nearestBody is { } body && nearestFrame is { } frame)
-        {
-            if (nearestAltitude < body.Radius * 0.18 && _inRange || nearestAltitude < body.Radius * 0.15 && !_inRange)
-            {
-                _cameraController.SetUpDirection(MathEx.ToFloat(double3.NormalizeOrZero(cameraPos - frame.Position)));
-                _inRange = true;
-            }
-            else
-            {
-                _inRange = false;
-            }
-        }
-
+        
         _debug.Altitude = nearestAltitude;
     }
 

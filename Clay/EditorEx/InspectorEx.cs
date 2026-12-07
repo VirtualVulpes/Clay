@@ -13,12 +13,18 @@ public static class InspectorEx
         inspector.Register<FrameWorldComponent>("World State", DrawFrameWorld);
         inspector.Register<FrameSpinComponent>("Frame Spin", DrawFrameSpin);
         inspector.Register<FrameLinkComponent>("Frame Link", DrawFrameLink);
+        inspector.Register<FrameStateComponent>("Frame State", DrawFrameState);
     }
 
     private static void DrawCelestialBody(ref CelestialComponent c)
     {
         ImGui.Text($"Id: {c.Id}");
         ImGui.Text($"Radius (km): {(c.Radius / 1000.0):N2}");
+        
+        if (double.IsPositiveInfinity(c.SoiRadius))
+            ImGui.Text("SOI Radius (km): Infinite"u8);
+        else
+            ImGui.Text($"SOI Radius (km): {(c.SoiRadius / 1000.0):N2}");
     }
     
     private static void DrawFrameLocal(ref FrameLocalComponent c)
@@ -45,5 +51,12 @@ public static class InspectorEx
     {
         ImGui.Text($"Parent: {c.Parent}");
         ImGui.Text($"Depth: {c.Depth}");
+    }
+
+    private static void DrawFrameState(ref FrameStateComponent c)
+    {
+        ImGui.Text($"Offset (km): {(c.Position / 1000):N2}");
+        ImGui.Text($"Orientation: {c.Orientation:F3}");
+        ImGui.Text($"Frame Entity: {c.Frame}");
     }
 }

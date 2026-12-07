@@ -16,6 +16,7 @@ using Clay.Rendering.Passes;
 using Clay.Scene;
 using Clay.Scene.Systems;
 using Clay.Scenes;
+using CameraController = Clay.Rendering.CameraController;
 
 namespace Clay;
 
@@ -69,18 +70,18 @@ public sealed class App : IDisposable
         var resolver = new AssetResolver(_assets, _graphics.Pipelines);
         var scene = CelestialScene.Create();
         new SceneLoader(resolver).Load(scene, _world);
-        new CelestialSceneLoader().Load(scene, _world);
-        _cameraController = new CameraController(_input, _world, _camera);
+        var frameEntities = new CelestialSceneLoader(resolver).Load(scene, _world);
+        _cameraController = new CameraController(_input, _world, _camera, frameEntities);
 
         _editor = new Editor(_graphics, _assets.Meshes, _input, _world, _imGui, _viewport);
         InspectorEx.Register(_editor.Inspector);
 
-        _celestialDebug = new CelestialDebug();
+        _celestialDebug = new CelestialDebug(_world, _camera);
         var bodySystem = _systems.AddSystem(new CelestialSystem(_world, _assets.Meshes));
         _systems.AddSystem(new FrameSystem(_world, _time));
+        _systems.AddSystem(new FrameMembershipSystem(_world));
         var bodyRenderSystem =
             _systems.AddSystem(new CelestialRenderSystem(_world, bodySystem, _cameraController, _celestialDebug));
-        _systems.AddSystem(new DebugSystem(_world, _camera, _celestialDebug));
         Pipelines.Register(_graphics);
         _graphics.Renderer.AddPass(RenderPhase.Scene,
             new CelestialPass(bodyRenderSystem.Scene, _graphics.Pipelines.GetPipeline("Celestial Color"),
@@ -124,8 +125,8 @@ public sealed class App : IDisposable
             _editor.OnSceneBuilt(renderSystem.Scene);
 
             celestials.BuildCelestialBodies(renderSystem.Scene.CameraOrigin, renderSystem.Scene.Frustum);
+            
             _celestialDebug.Draw();
-
             SimulationTimeDebug.Draw(_time);
 
             _sceneRenderer.Submit(renderSystem.Scene);

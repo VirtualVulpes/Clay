@@ -19,11 +19,12 @@ public sealed record CelestialDef : IComponentDef
 {
     public uint Id;
     public double Radius;
+    public double SoiRadius;
 
     public void Apply(World world, Entity entity, IAssetResolver assets)
     {
         world.AddComponent(entity,
-            new CelestialComponent { Id = Id, Radius = Radius });
+            new CelestialComponent { Id = Id, Radius = Radius, SoiRadius = SoiRadius });
     }
 }
 
@@ -42,3 +43,15 @@ public sealed record FixedRotationDef(doubleQuat Orientation) : RotationDef;
 public sealed record SpinDef(double TiltDegrees, double PeriodSeconds, double PhaseDegrees = 0) : RotationDef;
 
 public sealed record DrivenRotationDef : RotationDef;
+
+public sealed record FrameStateDef : IComponentDef
+{
+    // local
+    public double3 Position;
+    public doubleQuat Orientation = doubleQuat.Identity;
+    
+    public void Apply(World world, Entity entity, IAssetResolver assets)
+    {
+        world.AddComponent(entity, new FrameStateComponent{Frame = Entity.Invalid, PendingFrame = Entity.Invalid, Position = Position, Orientation = Orientation});
+    }
+}

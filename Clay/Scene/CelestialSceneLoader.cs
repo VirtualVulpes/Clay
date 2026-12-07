@@ -8,6 +8,13 @@ namespace Clay.Scene;
 
 public sealed class CelestialSceneLoader
 {
+    private IAssetResolver _assets;
+
+    public CelestialSceneLoader(IAssetResolver assets)
+    {
+        _assets = assets;
+    }
+
     public Dictionary<uint, Entity> Load(SceneDef scene, World world)
     {
         var containerOf = new Dictionary<uint, uint>();
@@ -25,6 +32,25 @@ public sealed class CelestialSceneLoader
             world.AddComponent(entity, new FrameLinkComponent { Parent = parent, Depth = depth });
         }
 
+        // link each centered frame to its body-fixed child
+        foreach (var (def, _) in sorted)
+        {
+            if (def.Body is null || def.ParentId is not { } pId)
+                continue;
+
+            var bodyFixed = frameToEntity[def.Id];
+            var centered = frameToEntity[pId];
+
+            if (world.HasComponent<CelestialComponent>(centered))
+                throw new InvalidOperationException($"Centered frame of '{def.Name}' already has a body-fixed child");
+
+            if (world.HasComponent<BodyFrameLinkComponent>(centered))
+                throw new InvalidOperationException($"Centered frame of '{def.Name}' already has a body-fixed child");
+
+            world.AddComponent(centered, new BodyFrameLinkComponent { BodyFixed = bodyFixed });
+        }
+
+        // set parents in scene hierarchy
         foreach (var (childId, containerId) in containerOf)
         {
             if (!frameToEntity.TryGetValue(childId, out var child) ||
@@ -48,7 +74,7 @@ public sealed class CelestialSceneLoader
         });
 
         if (frameDef.Body is { } body)
-            world.AddComponent(entity, new CelestialComponent { Id = body.Id, Radius = body.Radius });
+            body.Apply(world, entity, _assets);
 
         var frameLocal = new FrameLocalComponent { Offset = double3.Zero, Orientation = doubleQuat.Identity };
         var frameWorld = new FrameWorldComponent { Position = double3.Zero, Orientation = doubleQuat.Identity };

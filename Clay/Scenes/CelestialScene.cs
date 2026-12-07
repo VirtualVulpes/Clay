@@ -14,7 +14,7 @@ public static class CelestialScene
                 Name = "Sun",
                 Id = 0,
                 ParentId = null,
-                Body = new CelestialDef { Id = 0, Radius = 6.957e8 },
+                Body = new CelestialDef { Id = 0, Radius = 6.957e8, SoiRadius = double.PositiveInfinity },
                 Children =
                 [
                     new FrameDef
@@ -29,7 +29,7 @@ public static class CelestialScene
                                 Name = "Earth Body-Fixed",
                                 Id = 2,
                                 Rotation = new SpinDef(22.34, -300.0),
-                                Body = new CelestialDef { Id = 1, Radius = 6.371e6 }
+                                Body = new CelestialDef { Id = 1, Radius = 6.371e6, SoiRadius = 9.25e8 }
                             },
                             new FrameDef
                             {
@@ -43,7 +43,7 @@ public static class CelestialScene
                                         Name = "Moon Body-Fixed",
                                         Id = 4,
                                         Rotation = new SpinDef(1.53, 15.0),
-                                        Body = new CelestialDef { Id = 2, Radius = 1.7374e6 }
+                                        Body = new CelestialDef { Id = 2, Radius = 1.7374e6, SoiRadius = 6.6e7 }
                                     }
                                 ]
                             }
@@ -56,26 +56,32 @@ public static class CelestialScene
                 [
                     new TransformDef
                     {
-                        Position = new double3(1e11, 2e6, 1.5e7),
                         Scale = new float3(0.2f, 0.2f, 0.2f)
                     },
                     new MeshDef("cube"),
                     new PipelineDef("Flat Color"),
                     new ColorDef(new float3(0.5f, 0.5f, 0.5f)),
-                    new CameraDef()
+                    new CameraDef(),
+                    new FrameStateDef
+                    {
+                        Position = new double3(0.0f, 2e6, 1.5e7),
+                    }
                 ]),
             new EntityDef(Name: "Moon Camera",
                 Components:
                 [
                     new TransformDef
                     {
-                        Position = new double3(1e11 + 3e7, 0.5e6, 6e6),
                         Scale = new float3(0.2f, 0.2f, 0.2f)
                     },
                     new MeshDef("cube"),
                     new PipelineDef("Flat Color"),
                     new ColorDef(new float3(0.5f, 0.5f, 0.5f)),
-                    new CameraDef()
+                    new CameraDef(),
+                    new FrameStateDef
+                    {
+                        Position = new double3(0.0, 0.5e6, 6e7)
+                    }
                 ]),
         ]);
 }
