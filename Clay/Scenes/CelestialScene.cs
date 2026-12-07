@@ -12,36 +12,30 @@ public static class CelestialScene
             new FrameDef
             {
                 Name = "Sun",
-                Id = 0,
-                ParentId = null,
                 Body = new CelestialDef { Id = 0, Radius = 6.957e8, SoiRadius = double.PositiveInfinity },
                 Children =
                 [
                     new FrameDef
                     {
                         Name = "Earth-Centered",
-                        Id = 1,
                         Translation = new FixedOffsetDef(new double3(1e11, 0.0, 0.0)),
                         Children =
                         [
                             new FrameDef
                             {
                                 Name = "Earth Body-Fixed",
-                                Id = 2,
                                 Rotation = new SpinDef(22.34, -300.0),
                                 Body = new CelestialDef { Id = 1, Radius = 6.371e6, SoiRadius = 9.25e8 }
                             },
                             new FrameDef
                             {
                                 Name = "Moon-Centered",
-                                Id = 3,
                                 Translation = new FixedOffsetDef(new double3(3.844e8, 0.0, 0.0)),
                                 Children =
                                 [
                                     new FrameDef
                                     {
                                         Name = "Moon Body-Fixed",
-                                        Id = 4,
                                         Rotation = new SpinDef(1.53, 15.0),
                                         Body = new CelestialDef { Id = 2, Radius = 1.7374e6, SoiRadius = 6.6e7 }
                                     }
@@ -64,7 +58,8 @@ public static class CelestialScene
                     new CameraDef(),
                     new FrameStateDef
                     {
-                        Position = new double3(0.0f, 2e6, 1.5e7),
+                        Frame = "Earth-Centered",
+                        Position = new double3(0.0f, 2e6, 2.5e7),
                     }
                 ]),
             new EntityDef(Name: "Moon Camera",
@@ -80,7 +75,8 @@ public static class CelestialScene
                     new CameraDef(),
                     new FrameStateDef
                     {
-                        Position = new double3(0.0, 0.5e6, 6e7)
+                        Frame = "Moon Body-Fixed",
+                        Position = new double3(0.0, 1.8e6, 2e3)
                     }
                 ]),
         ]);

@@ -70,8 +70,8 @@ public sealed class App : IDisposable
         var resolver = new AssetResolver(_assets, _graphics.Pipelines);
         var scene = CelestialScene.Create();
         new SceneLoader(resolver).Load(scene, _world);
-        var frameEntities = new CelestialSceneLoader(resolver).Load(scene, _world);
-        _cameraController = new CameraController(_input, _world, _camera, frameEntities);
+        new CelestialSceneLoader(resolver).Load(scene, _world);
+        _cameraController = new CameraController(_input, _world, _camera);
 
         _editor = new Editor(_graphics, _assets.Meshes, _input, _world, _imGui, _viewport);
         InspectorEx.Register(_editor.Inspector);

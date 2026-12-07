@@ -8,41 +8,42 @@ namespace Clay.Scene;
 
 public sealed class CelestialSceneLoader
 {
-    private IAssetResolver _assets;
+    private readonly IAssetResolver _assets;
 
     public CelestialSceneLoader(IAssetResolver assets)
     {
         _assets = assets;
     }
 
-    public Dictionary<uint, Entity> Load(SceneDef scene, World world)
+    public Dictionary<string, Entity> Load(SceneDef scene, World world)
     {
-        var containerOf = new Dictionary<uint, uint>();
+        var containerOf = new Dictionary<string, string>();
         var frameDefs = FlattenFrames(scene, containerOf);
         var sorted = FrameGraph.SortParentsFirst(frameDefs);
 
-        var frameToEntity = new Dictionary<uint, Entity>();
+        var frameToEntity = new Dictionary<string, Entity>();
 
+        // create initial frame links
         foreach (var (def, depth) in sorted)
         {
             var entity = LoadFrame(def, world);
-            frameToEntity[def.Id] = entity;
+            frameToEntity[def.Name] = entity;
 
-            var parent = def.ParentId is { } pId ? frameToEntity[pId] : Entity.Invalid;
+            var parent = def.ParentName is { } pName ? frameToEntity[pName] : Entity.Invalid;
             world.AddComponent(entity, new FrameLinkComponent { Parent = parent, Depth = depth });
         }
 
         // link each centered frame to its body-fixed child
         foreach (var (def, _) in sorted)
         {
-            if (def.Body is null || def.ParentId is not { } pId)
+            if (def.Body is null || def.ParentName is not { } pName)
                 continue;
 
-            var bodyFixed = frameToEntity[def.Id];
-            var centered = frameToEntity[pId];
+            var bodyFixed = frameToEntity[def.Name];
+            var centered = frameToEntity[pName];
 
             if (world.HasComponent<CelestialComponent>(centered))
-                throw new InvalidOperationException($"Centered frame of '{def.Name}' already has a body-fixed child");
+                throw new InvalidOperationException($"Frame of '{def.Name}' is parented to another body-fixed frame");
 
             if (world.HasComponent<BodyFrameLinkComponent>(centered))
                 throw new InvalidOperationException($"Centered frame of '{def.Name}' already has a body-fixed child");
@@ -51,16 +52,26 @@ public sealed class CelestialSceneLoader
         }
 
         // set parents in scene hierarchy
-        foreach (var (childId, containerId) in containerOf)
+        foreach (var (childName, containerName) in containerOf)
         {
-            if (!frameToEntity.TryGetValue(childId, out var child) ||
-                !frameToEntity.TryGetValue(containerId, out var container))
+            if (!frameToEntity.TryGetValue(childName, out var child) ||
+                !frameToEntity.TryGetValue(containerName, out var container))
                 throw new InvalidOperationException(
-                    $"Missing entity while setting scene parent from frame {childId} (container {containerId})");
+                    $"Missing entity while setting scene parent from frame {childName} (container {containerName})");
 
             world.AddComponent(child, new ParentComponent { Parent = container });
         }
 
+        // resolve pending frames
+        foreach (var item in world.Query<FrameStateComponent, FramePendingComponent>())
+        {
+            if (!frameToEntity.TryGetValue(item.C2.Frame, out var frame))
+                throw new InvalidOperationException($"Frame '{item.C2.Frame}' does not exist");
+                
+            item.C1.Frame = frame;
+            world.TryRemoveComponent<FramePendingComponent>(item.Entity);
+        }
+        
         return frameToEntity;
     }
 
@@ -115,7 +126,7 @@ public sealed class CelestialSceneLoader
         return entity;
     }
 
-    private List<FrameDef> FlattenFrames(SceneDef scene, Dictionary<uint, uint> containerOf)
+    private List<FrameDef> FlattenFrames(SceneDef scene, Dictionary<string, string> containerOf)
     {
         var result = new List<FrameDef>();
 
@@ -126,17 +137,17 @@ public sealed class CelestialSceneLoader
         return result;
     }
 
-    private void Flatten(FrameDef frame, uint? containerId, List<FrameDef> result, Dictionary<uint, uint> containerOf)
+    private void Flatten(FrameDef frame, string? containerName, List<FrameDef> result, Dictionary<string, string> containerOf)
     {
-        var parentId = frame.ParentId ?? containerId;
-        result.Add(frame with { ParentId = parentId, Children = null });
+        var parentName = frame.ParentName ?? containerName;
+        result.Add(frame with { ParentName = parentName, Children = null });
 
-        if (containerId is { } cId)
-            containerOf[frame.Id] = cId;
+        if (containerName is { } cName)
+            containerOf[frame.Name] = cName;
 
         if (frame.Children is null) return;
 
         foreach (var child in frame.Children)
-            Flatten(child, frame.Id, result, containerOf);
+            Flatten(child, frame.Name, result, containerOf);
     }
 }

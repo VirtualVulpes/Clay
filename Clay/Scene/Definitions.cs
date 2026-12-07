@@ -7,8 +7,7 @@ namespace Clay.Scene;
 public sealed record FrameDef : ISceneDef
 {
     public string Name;
-    public uint Id;
-    public uint? ParentId;
+    public string? ParentName;
     public TranslationDef Translation = new FixedOffsetDef(double3.Zero);
     public RotationDef Rotation = new FixedRotationDef(doubleQuat.Identity);
     public CelestialDef? Body = null;
@@ -32,7 +31,7 @@ public abstract record TranslationDef;
 
 public sealed record FixedOffsetDef(double3 Offset) : TranslationDef;
 
-public sealed record OrbitDef() : TranslationDef; // TODO: finish
+public sealed record OrbitDef : TranslationDef; // TODO: finish
 
 public sealed record DrivenTranslationDef : TranslationDef;
 
@@ -46,12 +45,19 @@ public sealed record DrivenRotationDef : RotationDef;
 
 public sealed record FrameStateDef : IComponentDef
 {
+    public string Frame;
+
     // local
     public double3 Position;
     public doubleQuat Orientation = doubleQuat.Identity;
-    
+
     public void Apply(World world, Entity entity, IAssetResolver assets)
     {
-        world.AddComponent(entity, new FrameStateComponent{Frame = Entity.Invalid, PendingFrame = Entity.Invalid, Position = Position, Orientation = Orientation});
+        world.AddComponent(entity,
+            new FrameStateComponent
+            {
+                Frame = Entity.Invalid, PendingFrame = Entity.Invalid, Position = Position, Orientation = Orientation
+            });
+        world.AddComponent(entity, new FramePendingComponent { Frame = Frame });
     }
 }
